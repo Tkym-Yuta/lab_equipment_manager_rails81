@@ -1,0 +1,12 @@
+<section class="panel narrow" data-secret-screen>
+  <h1>ユーザー登録完了</h1>
+  <p class="message message-success">ユーザーを登録しました。初期パスワードを安全な方法で本人に伝達してください。</p>
+  <dl class="detail-list">
+    <div><dt>氏名</dt><dd><%= @user.name %></dd></div>
+    <div><dt>メールアドレス</dt><dd><%= @user.email %></dd></div>
+    <div><dt>権限</dt><dd><%= @user.admin? ? "管理者" : "メンバー" %></dd></div>
+  </dl>
+  <div class="secret-block"><span>初期パスワード（この画面限り）</span><code><%= @initial_password %></code></div>
+  <p class="message message-warning">画面を離れると、このパスワードは取得できません。ブラウザの戻る・再送信で新しいユーザーが重複作成される可能性があります。画面を保存・共有しないでください。</p>
+  <%= link_to "ユーザー一覧に戻る", admin_users_path, class: "button primary" %>
+</section>

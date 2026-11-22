@@ -1,0 +1,9 @@
+<div class="page-head"><h1>ユーザー一覧</h1><%= link_to "新規ユーザー登録", new_admin_user_path, class: "button primary" %></div>
+<div class="table-scroll"><table>
+  <thead><tr><th>氏名</th><th>メールアドレス</th><th>権限</th></tr></thead>
+  <tbody>
+    <% @users.each do |user| %>
+      <tr><td><%= user.name %></td><td><%= user.email %></td><td><%= user.admin? ? "管理者" : "メンバー" %></td></tr>
+    <% end %>
+  </tbody>
+</table></div>

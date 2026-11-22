@@ -1,0 +1,17 @@
+<% unless purchase_request.rejected? %>
+  <section class="panel">
+    <h2>予算状況 <small>（<%= budget ? "#{budget.fiscal_year}年度" : "現在年度" %>）</small></h2>
+    <% if budget %>
+      <p class="budget-remaining <%= 'danger' if budget.remaining_amount.negative? %>">予算残額 <strong><%= yen(budget.remaining_amount) %></strong></p>
+      <% if budget.overrun_amount.positive? %><p class="message message-warning">この年度の予算を<%= yen(budget.overrun_amount) %>超過しています。</p><% end %>
+      <div class="metric-grid">
+        <div><span>年間予算額</span><strong><%= yen(budget.amount) %></strong></div>
+        <div><span>予算確保額（未購入分）</span><strong><%= yen(budget.reserved_amount) %></strong></div>
+        <div><span>購入済み金額</span><strong><%= yen(budget.spent_amount) %></strong></div>
+      </div>
+      <p class="muted">ここでの金額は表示時点の参考値です。実行時には最新の状態を再検証します。</p>
+    <% else %>
+      <p class="message message-warning">現在年度の予算が未登録のため承認できません。<%= link_to "年度予算を登録", new_admin_budget_path %></p>
+    <% end %>
+  </section>
+<% end %>

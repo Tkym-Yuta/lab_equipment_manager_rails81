@@ -1,0 +1,17 @@
+<div class="page-head"><h1>備品購入申請</h1><%= link_to "備品一覧へ戻る", equipment_index_path %></div>
+<%= render "shared/errors", record: @purchase_request %>
+<section class="panel narrow">
+  <h2><%= @equipment.name %></h2>
+  <p>現在の参考単価：<strong><%= yen(@equipment.unit_price) %></strong>（税込・送料別）</p>
+  <%= form_with model: @purchase_request, url: purchase_requests_path, local: true do |f| %>
+    <%= f.hidden_field :equipment_id, value: @equipment.id %>
+    <div class="field">
+      <%= f.label :quantity, "数量" %>
+      <%= f.number_field :quantity, min: 1, step: 1, required: true,
+            data: { quantity_input: true, unit_price: @equipment.unit_price } %>
+    </div>
+    <p class="subtle-box">参考合計（送料別）：<strong data-reference-total><%= yen(@equipment.unit_price * (@purchase_request.quantity.to_i.nonzero? || 1)) %></strong></p>
+    <p class="muted">申請時点では予算は確保されません。承認時に管理者が承認額を決定します。</p>
+    <%= f.submit "購入を申請する", class: "button primary" %>
+  <% end %>
+</section>

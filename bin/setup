@@ -1,0 +1,12 @@
+#!/usr/bin/env ruby
+require "fileutils"
+require "open3"
+root = File.expand_path("..", __dir__)
+Dir.chdir(root) do
+  def run!(*args)
+    system(*args) || abort("failed: #{args.join(' ')}")
+  end
+  run!("bundle", "install")
+  run!("bin/rails", "db:prepare")
+  puts "起動: bin/rails server"
+end

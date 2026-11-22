@@ -1,0 +1,10 @@
+<div class="page-head">
+  <h1>購入申請 #<%= @purchase_request.id %></h1>
+  <%= link_to "申請一覧に戻る", purchase_requests_path(**(@return_query || {})) %>
+</div>
+<% if @error_message.present? %><div class="message message-warning" role="alert"><%= @error_message %></div><% end %>
+<%= render "request_information", purchase_request: @purchase_request %>
+<% if current_user.admin? %>
+  <%= render "budget_information", budget: @budget, purchase_request: @purchase_request %>
+  <%= render "admin_actions", purchase_request: @purchase_request %>
+<% end %>

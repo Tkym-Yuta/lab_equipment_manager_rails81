@@ -1,0 +1,11 @@
+<div class="page-head"><h1>ユーザー登録</h1><%= link_to "一覧へ戻る", admin_users_path %></div>
+<%= render "shared/errors", record: @user %>
+<section class="panel narrow">
+  <%= form_with model: @user, url: admin_users_path, local: true do |f| %>
+    <div class="field"><%= f.label :name, "氏名" %><%= f.text_field :name, required: true %></div>
+    <div class="field"><%= f.label :email, "メールアドレス" %><%= f.email_field :email, required: true %></div>
+    <div class="field"><%= f.label :admin, "権限" %><%= f.select :admin, [["メンバー", false], ["管理者", true]] %></div>
+    <p class="muted">初期パスワードは自動生成し、登録完了画面で一度だけ表示します。</p>
+    <%= f.submit "登録する", class: "button primary" %>
+  <% end %>
+</section>

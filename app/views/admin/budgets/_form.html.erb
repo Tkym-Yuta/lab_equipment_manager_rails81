@@ -1,0 +1,22 @@
+<%= render "shared/errors", record: budget %>
+<section class="panel narrow">
+  <% if budget.persisted? %>
+    <p>現在の予算額：<strong><%= yen(budget.amount_in_database) %></strong></p>
+    <p>予算確保額：<%= yen(budget.reserved_amount) %> ／ 購入済み金額：<%= yen(budget.spent_amount) %></p>
+    <p>現在の残額：<strong class="<%= 'danger' if budget.remaining_amount.negative? %>"><%= yen(budget.remaining_amount) %></strong></p>
+  <% end %>
+  <%= form_with model: budget, url: budget.persisted? ? admin_budget_path(budget) : admin_budgets_path,
+                method: budget.persisted? ? :patch : :post, local: true do |f| %>
+    <% if budget.persisted? %><p>対象年度：<strong><%= budget.fiscal_year %>年度</strong></p>
+    <% else %><div class="field"><%= f.label :fiscal_year, "年度（開始年）" %>
+      <%= f.number_field :fiscal_year, required: true, step: 1 %></div><% end %>
+    <div class="field"><%= f.label :amount, "年間予算額（円）" %>
+      <%= f.number_field :amount, min: 0, max: 2_147_483_647, step: 1, required: true,
+          data: (budget.persisted? ? { budget_amount_input: true, usage: budget.reserved_amount + budget.spent_amount } : {}) %></div>
+    <% if budget.persisted? %>
+      <p class="subtle-box" data-budget-edit-preview>変更後の予算残額（試算）：<strong><%= yen(budget.remaining_amount) %></strong></p>
+      <p class="muted">残額が負になっても登録できます。超過の場合は警告を表示します。</p>
+    <% end %>
+    <%= f.submit budget.persisted? ? "予算を更新" : "予算を登録", class: "button primary" %>
+  <% end %>
+</section>

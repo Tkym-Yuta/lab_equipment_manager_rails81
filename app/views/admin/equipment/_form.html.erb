@@ -1,0 +1,20 @@
+<%= render "shared/errors", record: equipment_item %>
+<section class="panel narrow">
+  <%= form_with model: equipment_item,
+      url: equipment_item.persisted? ? admin_equipment_path(equipment_item) : admin_equipment_index_path,
+      method: equipment_item.persisted? ? :patch : :post, local: true do |f| %>
+    <% if equipment_item.persisted? %>
+      <p>備品名：<strong><%= equipment_item.name %></strong>（名前の変更不可）</p>
+    <% else %>
+      <div class="field"><%= f.label :name, "備品名" %><%= f.text_field :name, required: true %></div>
+    <% end %>
+    <div class="field"><%= f.label :unit_price, "参考単価（円・税込・送料別）" %>
+      <%= f.number_field :unit_price, min: 0, max: 2_147_483_647, step: 1, required: true %></div>
+    <% if equipment_item.persisted? %>
+      <div class="field"><%= f.label :active, "有効状態" %>
+        <%= f.select :active, [["有効（新規申請可能）", true], ["無効（新規申請不可）", false]] %></div>
+      <p class="muted">参考単価を変更しても、承認済み申請の状態や当初承認額は変更しません。</p>
+    <% end %>
+    <%= f.submit equipment_item.persisted? ? "更新する" : "登録する", class: "button primary" %>
+  <% end %>
+</section>

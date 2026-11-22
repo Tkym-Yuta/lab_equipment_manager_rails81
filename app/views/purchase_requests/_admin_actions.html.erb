@@ -1,0 +1,10 @@
+<% if purchase_request.submitted? || purchase_request.approved? %>
+  <section class="panel">
+    <h2>管理者操作</h2>
+    <% if purchase_request.submitted? %>
+      <%= render "approval_form", purchase_request: purchase_request %>
+    <% elsif purchase_request.approved? %>
+      <%= render "purchase_form", purchase_request: purchase_request %>
+    <% end %>
+  </section>
+<% end %>

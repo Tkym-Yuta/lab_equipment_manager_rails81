@@ -1,0 +1,30 @@
+<% return_query = @return_query || {} %>
+<p class="muted">ここでは実際の購入事実を記録します。年度予算が超過していても記録できます。</p>
+<%= form_with url: confirm_purchase_admin_purchase_request_path(purchase_request), method: :patch, local: true do |f| %>
+  <%= hidden_field_tag :return_status, return_query[:status] %>
+  <%= hidden_field_tag :return_sort, return_query[:sort] %>
+  <%= hidden_field_tag :return_scope, return_query[:scope] %>
+  <div class="field"><%= f.label :purchased_on, "購入日" %>
+    <%= f.date_field :purchased_on, required: true, max: Date.current,
+          value: @purchased_on_input || Date.current %></div>
+  <div class="field"><%= f.label :actual_amount, "実購入額（円・税込送料込の総額）" %>
+    <%= f.number_field :actual_amount, min: 0, max: 2_147_483_647, required: true,
+          value: @actual_amount_input || purchase_request.approved_amount,
+          data: { actual_input: true, approved_amount: purchase_request.approved_amount,
+                  current_remaining: @budget&.remaining_amount.to_i } %></div>
+  <div class="subtle-box">
+    <p data-approval-warning>当初承認額との差額は入力額に応じて表示されます。</p>
+    <p>購入確定後の予算残額（試算）：<strong data-purchase-preview>—</strong></p>
+    <p class="muted">表示中の予算残額は他の管理者の操作で変化するため、確定後には最新の金額をお知らせします。</p>
+  </div>
+  <div class="field checkbox-field">
+    <%= check_box_tag :confirmed, "1", @confirmation_checked || false, required: true, id: "purchase_confirmation" %>
+    <%= label_tag :purchase_confirmation, "購入の事実、備品、数量、購入日、実購入額を確認しました" %>
+  </div>
+  <%= f.submit "購入確定（実績を記録）", class: "button primary" %>
+<% end %>
+<div class="danger-zone">
+  <%= button_to "購入を中止する", cancel_admin_purchase_request_path(purchase_request), method: :patch,
+      params: { return_status: return_query[:status], return_sort: return_query[:sort], return_scope: return_query[:scope] },
+      class: "button danger-button", form: { data: { confirm: "購入中止にすると予算確保額が解放されます。続けますか？" } } %>
+</div>

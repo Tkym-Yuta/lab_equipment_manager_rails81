@@ -1,0 +1,19 @@
+default: &default
+  adapter: mysql2
+  encoding: utf8mb4
+  pool: <%= ENV.fetch("RAILS_MAX_THREADS", 5) %>
+  username: <%= ENV.fetch("LAB_DB_USER", "lab_app") %>
+  password: <%= ENV.fetch("LAB_DB_PASSWORD") %>
+  host: <%= ENV.fetch("LAB_DB_HOST", "localhost") %>
+
+development:
+  <<: *default
+  database: lab_equipment_manager_development
+
+test:
+  <<: *default
+  database: lab_equipment_manager_test
+
+production:
+  <<: *default
+  database: <%= ENV.fetch("LAB_DB_PRODUCTION_DATABASE", "lab_equipment_manager_production") %>

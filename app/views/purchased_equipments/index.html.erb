@@ -1,0 +1,12 @@
+<div class="page-head"><h1>購入済み備品</h1><p class="muted">購入ロットの履歴です（現在の在庫数を表すものではありません）。</p></div>
+<div class="table-scroll"><table>
+  <thead><tr><th>購入日</th><th>備品</th><th>数量</th><th>実購入額（税込・送料込）</th><th>申請番号</th></tr></thead>
+  <tbody>
+    <% @purchased_equipments.each do |purchase| %>
+      <tr><td><%= l(purchase.purchased_on) %></td><td><%= purchase.purchase_request.equipment.name %></td>
+      <td><%= purchase.quantity %></td><td><%= yen(purchase.actual_amount) %></td>
+      <td><%= link_to "##{purchase.purchase_request_id}", purchase_request_path(purchase.purchase_request) if current_user.admin? || purchase.purchase_request.user_id == current_user.id %></td></tr>
+    <% end %>
+  </tbody>
+</table></div>
+<% if @purchased_equipments.empty? %><p class="empty">購入記録はまだありません。</p><% end %>

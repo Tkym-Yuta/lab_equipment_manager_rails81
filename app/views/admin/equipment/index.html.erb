@@ -1,0 +1,11 @@
+<div class="page-head"><h1>備品マスタ</h1><%= link_to "備品を登録", new_admin_equipment_path, class: "button primary" %></div>
+<p class="muted">備品名は変更できません。無効化しても既存の申請・購入履歴は残ります。</p>
+<div class="table-scroll"><table>
+  <thead><tr><th>備品名</th><th>参考単価</th><th>状態</th><th></th></tr></thead>
+  <tbody>
+    <% @equipment.each do |item| %>
+      <tr><td><%= item.name %></td><td><%= yen(item.unit_price) %></td><td><%= item.active? ? "有効" : "無効" %></td>
+      <td><%= link_to "編集", edit_admin_equipment_path(item) %></td></tr>
+    <% end %>
+  </tbody>
+</table></div>

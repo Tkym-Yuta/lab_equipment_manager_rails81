@@ -1,0 +1,14 @@
+<div class="page-head"><h1>年度予算管理</h1><%= link_to "新しい年度予算を登録", new_admin_budget_path, class: "button primary" %></div>
+<p class="muted">年度は4月1日〜翌年3月31日。予算計上先は購入日ではなく、初回承認時の年度です。</p>
+<div class="table-scroll"><table>
+  <thead><tr><th>年度</th><th>予算総額</th><th>予算確保額（未購入分）</th><th>購入済み金額</th><th>残額・超過</th><th></th></tr></thead>
+  <tbody>
+    <% @budgets.each do |budget| %>
+      <tr><td><%= budget.fiscal_year %>年度</td><td><%= yen(budget.amount) %></td>
+      <td><%= yen(budget.reserved_amount) %></td><td><%= yen(budget.spent_amount) %></td>
+      <td class="<%= 'danger' if budget.remaining_amount.negative? %>"><%= yen(budget.remaining_amount) %>
+        <% if budget.overrun_amount.positive? %><small>（超過 <%= yen(budget.overrun_amount) %>）</small><% end %></td>
+      <td><%= link_to "編集", edit_admin_budget_path(budget) %></td></tr>
+    <% end %>
+  </tbody>
+</table></div>
