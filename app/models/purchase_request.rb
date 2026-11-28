@@ -4,7 +4,7 @@ class PurchaseRequest < ApplicationRecord
   belongs_to :user
   belongs_to :equipment
   belongs_to :budget, optional: true
-  has_one :purchased_equipment, dependent: :restrict_with_exception
+  has_one :purchased_equipment, autosave: true, dependent: :restrict_with_exception
 
   enum :status, { submitted: 0, approved: 1, rejected: 2, purchased: 3, canceled: 4 }
 
@@ -64,34 +64,30 @@ class PurchaseRequest < ApplicationRecord
   end
 
   def confirm_purchase(actual_amount:, purchased_on:)
-    purchased_on = Date.iso8601(purchased_on) if purchased_on.is_a?(String)
-    return fail_with("購入日が正しくありません") unless purchased_on.is_a?(Date)
-
     target_budget = Budget.find_by(id: budget_id)
     return fail_with("承認済みの申請のみ購入確定できます") unless target_budget
 
-    target_budget.with_lock(requires_new: true) do
-      with_lock do
-        return fail_with("承認済みの申請のみ購入確定できます") unless approved?
-        return fail_with("購入記録が既に存在します") if purchased_equipment.present?
+    # ロックを保持したまま、update が失敗したときは保存処理だけを取り消せるようにする。
+    target_budget.with_lock(requires_new: true, joinable: false) do
+      lock!
+      return fail_with("承認済みの申請のみ購入確定できます") unless approved?
+      return fail_with("購入記録が既に存在します") if purchased_equipment.present?
 
-        purchase = PurchasedEquipment.create(purchase_request: self,
-                                             actual_amount: actual_amount,
-                                             purchased_on: purchased_on)
-        return fail_with(purchase.errors.full_messages.join("、")) unless purchase.persisted?
+      # build はレコードを作るだけ。update で申請と購入記録を一緒に保存する。
+      purchase = build_purchased_equipment(actual_amount: actual_amount, purchased_on: purchased_on)
+      unless update(status: :purchased)
+        reload
+        return fail_with(purchase.errors.full_messages.join("、")) if purchase.errors.any?
 
-        # 更新に失敗したら、同じトランザクションで作った購入記録も取り消す。
-        update!(status: :purchased)
-        remaining = target_budget.remaining_amount
-        { fiscal_year: target_budget.fiscal_year, remaining_amount: remaining,
-          overrun_amount: [0, -remaining].max,
-          approval_overrun_amount: [0, purchase.actual_amount - approved_amount].max }
+        errors.add(:base, "購入を確定できませんでした") if errors.empty?
+        return false
       end
+
+      remaining = target_budget.remaining_amount
+      { fiscal_year: target_budget.fiscal_year, remaining_amount: remaining,
+        overrun_amount: [0, -remaining].max,
+        approval_overrun_amount: [0, purchase.actual_amount - approved_amount].max }
     end
-  rescue Date::Error
-    fail_with("購入日が正しくありません")
-  rescue ActiveRecord::RecordInvalid
-    false
   end
 
   def cancel

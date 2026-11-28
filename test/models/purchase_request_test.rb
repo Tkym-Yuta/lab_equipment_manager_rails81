@@ -103,6 +103,25 @@ class PurchaseRequestTest < ActiveSupport::TestCase
     assert request.reload.approved?
   end
 
+  test "不正な購入日なら何も保存せず同じ申請で再試行できる" do
+    create_budget
+    request = create_request
+    assert request.approve(amount: 10_000)
+    valid_date = Date.current.iso8601
+
+    ["2025-02-30", "#{valid_date}abc"].each do |invalid_date|
+      assert_not request.confirm_purchase(actual_amount: 3_000, purchased_on: invalid_date)
+      assert_match(/購入日/, request.errors.full_messages.join)
+      assert request.approved?
+      assert PurchaseRequest.find(request.id).approved?
+      assert_not PurchasedEquipment.exists?(purchase_request_id: request.id)
+      assert_nil request.purchased_equipment
+    end
+
+    assert request.confirm_purchase(actual_amount: 3_000, purchased_on: valid_date)
+    assert request.reload.purchased?
+  end
+
   test "実購入額が小数なら購入記録を作らない" do
     create_budget
     request = create_request
