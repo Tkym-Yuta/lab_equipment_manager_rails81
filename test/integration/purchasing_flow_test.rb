@@ -75,6 +75,45 @@ class PurchasingFlowTest < ActionDispatch::IntegrationTest
     assert_equal 0, PurchaseRequest.count
   end
 
+  test "管理者は表示範囲と状態を組み合わせて絞り込める" do
+    own = create_request(user: @admin, equipment: @equipment)
+    other = create_request(user: @member, equipment: @equipment)
+    pending = create_request(user: @member, equipment: @equipment, quantity: 2)
+    assert own.approve(amount: 1_000)
+    assert other.approve(amount: 1_000)
+    sign_in(@admin)
+
+    get purchase_requests_path, params: { status: "unknown", sort: "unknown", scope: "unknown" }
+    assert_response :success
+    assert_select "tbody a", count: 1
+    assert_select "tbody a[href=?]", purchase_request_path(pending, status: "actionable", sort: "oldest", scope: "all")
+
+    get purchase_requests_path, params: { status: "approved", sort: "newest", scope: "mine" }
+    assert_response :success
+    assert_select "tbody a", count: 1
+    assert_select "tbody a[href=?]", purchase_request_path(own, status: "approved", sort: "newest", scope: "mine")
+
+    filters = { status: "all", sort: "price_desc", scope: "all" }
+    get purchase_requests_path, params: filters
+    assert_response :success
+    assert_select "tbody a" do |links|
+      expected_links = [pending, own, other].map { |request| purchase_request_path(request, **filters) }
+      assert_equal expected_links, links.map { |link| link["href"] }
+    end
+  end
+
+  test "一般ユーザーの一覧はURLの指定に関係なく自分の申請を全状態で表示する" do
+    own = create_request(user: @member, equipment: @equipment)
+    other = create_request(user: @admin, equipment: @equipment)
+    assert other.approve(amount: 1_000)
+    sign_in(@member)
+
+    get purchase_requests_path, params: { status: "approved", scope: "all" }
+    assert_response :success
+    assert_select "tbody a", count: 1
+    assert_select "tbody a[href=?]", purchase_request_path(own, status: "all", sort: "oldest", scope: "mine")
+  end
+
   private
 
   def sign_in(user)

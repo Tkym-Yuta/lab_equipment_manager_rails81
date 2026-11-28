@@ -1,33 +1,36 @@
 class PurchaseRequestsController < ApplicationController
   def index
-    @scope_filter = %w[all mine].include?(params[:scope]) ? params[:scope] : "all"
-    @sort_filter = %w[oldest newest price_desc].include?(params[:sort]) ? params[:sort] : "oldest"
-    available_status = %w[actionable all submitted approved rejected purchased canceled]
-    @status_filter = available_status.include?(params[:status]) ? params[:status] : "actionable"
+    requests = current_user.purchase_requests
+    @scope_filter = "mine"
+    @status_filter = "all"
 
-    requests = if current_user.admin? && @scope_filter == "all"
-      PurchaseRequest.all
-    else
-      current_user.purchase_requests
-    end
     if current_user.admin?
-      requests = requests.where(status: :submitted) if @status_filter == "actionable"
-      if PurchaseRequest.statuses.key?(@status_filter)
-        requests = requests.where(status: PurchaseRequest.statuses.fetch(@status_filter))
+      if params[:scope] != "mine"
+        requests = PurchaseRequest.all
+        @scope_filter = "all"
       end
+
+      @status_filter = params[:status]
+      if PurchaseRequest.statuses.key?(@status_filter)
+        requests = requests.where(status: @status_filter)
+      elsif @status_filter != "all"
+        @status_filter = "actionable"
+        requests = requests.where(status: :submitted)
+      end
+
       @current_budget = Budget.find_by(fiscal_year: Budget.fiscal_year_for)
-    else
-      @status_filter = "all"
-      @scope_filter = "mine"
     end
 
     requests = requests.includes(:user, :equipment)
-    @purchase_requests = case @sort_filter
-    when "newest" then requests.order(created_at: :desc, id: :desc)
-    when "price_desc"
-      requests.joins(:equipment)
-              .order(Arel.sql("equipment.unit_price * purchase_requests.quantity DESC"), id: :asc)
-    else requests.order(created_at: :asc, id: :asc)
+    @sort_filter = params[:sort]
+    if @sort_filter == "newest"
+      @purchase_requests = requests.order(created_at: :desc, id: :desc)
+    elsif @sort_filter == "price_desc"
+      @purchase_requests = requests.joins(:equipment)
+                                   .order(Arel.sql("equipment.unit_price * purchase_requests.quantity DESC"), id: :asc)
+    else
+      @sort_filter = "oldest"
+      @purchase_requests = requests.order(created_at: :asc, id: :asc)
     end
   end
 
