@@ -682,10 +682,10 @@ classDiagram
         +approved_amount
         +unit_price_at_approval
         +approved_at
-        +approve!(amount:)
-        +reject!()
-        +confirm_purchase!(actual_amount:, purchased_on:)
-        +cancel!()
+        +approve(amount:)
+        +reject()
+        +confirm_purchase(actual_amount:, purchased_on:)
+        +cancel()
     }
     class PurchasedEquipment {
         +purchase_request_id
@@ -1138,10 +1138,10 @@ end
 
 | HTTP | URL | アクション | Modelメソッド |
 |---|---|---|---|
-| PATCH | `/admin/purchase_requests/:id/approve` | `Admin::PurchaseRequestsController#approve` | `PurchaseRequest#approve!(amount:)` |
-| PATCH | `/admin/purchase_requests/:id/reject` | `#reject` | `#reject!` |
-| PATCH | `/admin/purchase_requests/:id/confirm_purchase` | `#confirm_purchase` | `#confirm_purchase!(actual_amount:, purchased_on:)` |
-| PATCH | `/admin/purchase_requests/:id/cancel` | `#cancel` | `#cancel!` |
+| PATCH | `/admin/purchase_requests/:id/approve` | `Admin::PurchaseRequestsController#approve` | `PurchaseRequest#approve(amount:)` |
+| PATCH | `/admin/purchase_requests/:id/reject` | `#reject` | `#reject` |
+| PATCH | `/admin/purchase_requests/:id/confirm_purchase` | `#confirm_purchase` | `#confirm_purchase(actual_amount:, purchased_on:)` |
+| PATCH | `/admin/purchase_requests/:id/cancel` | `#cancel` | `#cancel` |
 
 - 特定申請への操作なので`resources ... do member ... end`を使う。
 - `namespace :admin`はパスとControllerを分離するだけで、自動的に認可するわけではない。
@@ -1179,31 +1179,27 @@ end
 ```ruby
 # 実装するメソッドのシグネチャ例。内部処理は省略。
 class PurchaseRequest < ApplicationRecord
-  class InvalidTransitionError < StandardError; end
-  class BudgetUnavailableError < StandardError; end
-  class InsufficientBudgetError < StandardError; end
-
-  def approve!(amount:)
+  def approve(amount:)
     # 初回承認年度・予算・状態・入力を検証して更新
   end
 
-  def reject!
+  def reject
     # submittedのみをrejectedに変更
   end
 
-  def confirm_purchase!(actual_amount:, purchased_on:)
+  def confirm_purchase(actual_amount:, purchased_on:)
     # approvedのみ。実購入額の超過は許容。
     # 購入記録作成と状態変更を一体で処理
   end
 
-  def cancel!
+  def cancel
     # approvedのみをcanceledに変更
   end
 end
 ```
 
 - 上記は**実装方針の概略**。すぐ実行できる完成コードではない。
-- Modelの`!`メソッドで業務上の失敗を例外等で表し、Controllerが適切に扱う。
+- 業務上の失敗時はModelが`errors`に理由を追加して`false`を返し、Controllerが画面に表示する。購入確定の成功時は予算超過などの通知に使う金額を返す。
 - 予期しないDB障害まで一律に捕捉しない。
 
 ## 11.5 Viewとパーシャル

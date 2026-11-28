@@ -17,7 +17,7 @@ class EquipmentTest < ActiveSupport::TestCase
   test "単価変更しても承認済み申請の状態と承認時単価は維持される" do
     create_budget
     request = create_request
-    request.approve!(amount: 10_000)
+    request.approve(amount: 10_000)
     request.equipment.update!(unit_price: 12_000)
     assert request.reload.approved?
     assert_equal 10_000, request.unit_price_at_approval

@@ -4,7 +4,7 @@ class PurchasedEquipmentTest < ActiveSupport::TestCase
   test "実購入額が承認額を超えても有効" do
     create_budget
     request = create_request
-    request.approve!(amount: 1_000)
+    request.approve(amount: 1_000)
     purchase = PurchasedEquipment.new(purchase_request: request,
                                       actual_amount: 2_000, purchased_on: Date.current)
     assert purchase.valid?

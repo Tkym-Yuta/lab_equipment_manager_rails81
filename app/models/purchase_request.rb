@@ -1,10 +1,4 @@
 class PurchaseRequest < ApplicationRecord
-  class BusinessError < StandardError; end
-  class InvalidTransitionError < BusinessError; end
-  class BudgetUnavailableError < BusinessError; end
-  class InsufficientBudgetError < BusinessError; end
-  class InvalidInputError < BusinessError; end
-
   MAX_AMOUNT = 2_147_483_647
 
   belongs_to :user
@@ -22,126 +16,112 @@ class PurchaseRequest < ApplicationRecord
   validates :unit_price_at_approval, numericality: { only_integer: true,
             greater_than_or_equal_to: 0, less_than_or_equal_to: MAX_AMOUNT }, allow_nil: true
   validate :approval_fields_match_status
-  validate :equipment_active_on_create, on: :create
 
   def reference_amount
     equipment.unit_price * quantity
   end
 
-  # 正規表現により1.5 / 1e3 / 空文字の暗黙の整数化を防ぐ。
-  def self.parse_amount!(value, field_name: "金額")
-    parsed = if value.is_a?(Integer)
-      value
-    elsif value.is_a?(String) && value.match?(/\A(?:0|[1-9]\d*)\z/)
-      value.to_i
+  # 予算を扱う操作では、予算 → 申請の順にロックする。
+  def approve(amount:)
+    raw_amount = amount.to_s
+    # 「1.5」や「1e3」を to_i で切り詰めた値で承認しない。
+    unless raw_amount.match?(/\A(?:0|[1-9]\d*)\z/) && raw_amount.to_i <= MAX_AMOUNT
+      return fail_with("承認額は0以上#{MAX_AMOUNT}以下の整数で入力してください")
     end
-    unless parsed && parsed.between?(0, MAX_AMOUNT)
-      raise InvalidInputError, "#{field_name}は0以上#{MAX_AMOUNT}以下の整数で入力してください"
-    end
-    parsed
-  end
+    amount = raw_amount.to_i
 
-  # 全ての予算関連操作は Budget -> PurchaseRequest のロック順序に統一する。
-  # budget.with_lockのロッキングリードが、最新値を読み取る起点となる。
-  def approve!(amount:)
-    parsed_amount = self.class.parse_amount!(amount, field_name: "承認額")
     year = Budget.fiscal_year_for
     target_budget = Budget.find_by(fiscal_year: year)
-    raise BudgetUnavailableError, "#{year}年度の予算が未登録です" unless target_budget
+    return fail_with("#{year}年度の予算が未登録です") unless target_budget
 
     target_budget.with_lock do
       with_lock do
-        require_status!(:submitted)
-        # 承認日時の年度が境界をまたいで変わったら、再送信を要求する。
-        now = Time.current
-        actual_year = Budget.fiscal_year_for(now.to_date)
-        raise BusinessError, "年度が切り替わりました。再度承認してください" if actual_year != target_budget.fiscal_year
+        return fail_with("申請済みの申請のみ承認できます") unless submitted?
 
-        # 0円承認でも残額が負なら新規承認を拒否する。
+        now = Time.current
+        if Budget.fiscal_year_for(now.to_date) != target_budget.fiscal_year
+          return fail_with("年度が切り替わりました。再度承認してください")
+        end
+
         remaining = target_budget.remaining_amount
-        if remaining.negative? || parsed_amount > remaining
-          shortage = [parsed_amount - remaining, 0].max
-          raise InsufficientBudgetError, "予算不足です（残額 #{remaining}円、不足 #{shortage}円）"
+        if amount > remaining
+          return fail_with("予算不足です（残額 #{remaining}円、不足 #{amount - remaining}円）")
         end
 
         equipment.lock!
-        update!(status: :approved, approved_amount: parsed_amount,
-                budget: target_budget, unit_price_at_approval: equipment.unit_price,
-                approved_at: now)
+        update(status: :approved, approved_amount: amount, budget: target_budget,
+               unit_price_at_approval: equipment.unit_price, approved_at: now)
       end
     end
-    self
   end
 
-  def reject!
+  def reject
     with_lock do
-      require_status!(:submitted)
-      update!(status: :rejected)
+      return fail_with("申請済みの申請のみ却下できます") unless submitted?
+
+      update(status: :rejected)
     end
-    self
   end
 
-  # 購入結果は承認額を更新せずに記録する。予算残額が負でも購入は成功。
-  def confirm_purchase!(actual_amount:, purchased_on:)
-    parsed_amount = self.class.parse_amount!(actual_amount, field_name: "実購入額")
-    date = parse_purchase_date!(purchased_on)
+  def confirm_purchase(actual_amount:, purchased_on:)
+    purchased_on = Date.iso8601(purchased_on) if purchased_on.is_a?(String)
+    return fail_with("購入日が正しくありません") unless purchased_on.is_a?(Date)
+
     target_budget = Budget.find_by(id: budget_id)
-    raise InvalidTransitionError, "承認済みの申請のみ購入確定できます" unless target_budget
+    return fail_with("承認済みの申請のみ購入確定できます") unless target_budget
 
-    result = nil
-    target_budget.with_lock do
+    target_budget.with_lock(requires_new: true) do
       with_lock do
-        require_status!(:approved)
-        raise BusinessError, "購入記録が既に存在します" if purchased_equipment.present?
+        return fail_with("承認済みの申請のみ購入確定できます") unless approved?
+        return fail_with("購入記録が既に存在します") if purchased_equipment.present?
 
-        PurchasedEquipment.create!(purchase_request: self,
-                                   actual_amount: parsed_amount,
-                                   purchased_on: date)
+        purchase = PurchasedEquipment.create(purchase_request: self,
+                                             actual_amount: actual_amount,
+                                             purchased_on: purchased_on)
+        return fail_with(purchase.errors.full_messages.join("、")) unless purchase.persisted?
+
+        # 更新に失敗したら、同じトランザクションで作った購入記録も取り消す。
         update!(status: :purchased)
-        # 同じBudgetロック下で計算し、その時点での値を完了通知に使用。
         remaining = target_budget.remaining_amount
-        result = { fiscal_year: target_budget.fiscal_year, remaining_amount: remaining,
-                   overrun_amount: [0, -remaining].max,
-                   approval_overrun_amount: [0, parsed_amount - approved_amount].max }
+        { fiscal_year: target_budget.fiscal_year, remaining_amount: remaining,
+          overrun_amount: [0, -remaining].max,
+          approval_overrun_amount: [0, purchase.actual_amount - approved_amount].max }
       end
     end
-    result
+  rescue Date::Error
+    fail_with("購入日が正しくありません")
+  rescue ActiveRecord::RecordInvalid
+    false
   end
 
-  def cancel!
+  def cancel
     target_budget = Budget.find_by(id: budget_id)
-    raise InvalidTransitionError, "承認済みの申請のみ購入中止できます" unless target_budget
+    return fail_with("承認済みの申請のみ購入中止できます") unless target_budget
+
     target_budget.with_lock do
       with_lock do
-        require_status!(:approved)
-        update!(status: :canceled)
+        return fail_with("承認済みの申請のみ購入中止できます") unless approved?
+
+        update(status: :canceled)
       end
     end
-    self
   end
 
   private
 
-  def require_status!(expected)
-    raise InvalidTransitionError, "最新の申請状態を確認してください" unless status == expected.to_s
-  end
-
-  def parse_purchase_date!(value)
-    date = case value
-    when Date then value
-    when String then Date.iso8601(value) rescue nil
-    end
-    raise InvalidInputError, "購入日が正しくありません" unless date && date <= Date.current
-    date
+  def fail_with(message)
+    errors.clear
+    errors.add(:base, message)
+    false
   end
 
   def approval_fields_match_status
     values = [budget_id, approved_amount, unit_price_at_approval, approved_at]
-    consistent = submitted? || rejected? ? values.all?(&:nil?) : values.none?(&:nil?)
+    if submitted? || rejected?
+      consistent = values.all?(&:nil?)
+    else
+      consistent = values.none?(&:nil?)
+    end
     errors.add(:base, "承認情報と申請状態が一致していません") unless consistent
-  end
-
-  def equipment_active_on_create
-    errors.add(:equipment, "は現在申請できません") if equipment && !equipment.active?
   end
 end

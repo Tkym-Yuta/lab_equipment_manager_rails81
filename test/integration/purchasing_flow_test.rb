@@ -35,7 +35,7 @@ class PurchasingFlowTest < ActionDispatch::IntegrationTest
 
   test "購入確認のチェックなしでは購入できない" do
     request = create_request(user: @member, equipment: @equipment)
-    request.approve!(amount: 10_000)
+    request.approve(amount: 10_000)
     sign_in(@admin)
     patch confirm_purchase_admin_purchase_request_path(request),
           params: { actual_amount: 12_000, purchased_on: Date.current.iso8601 }
@@ -46,7 +46,7 @@ class PurchasingFlowTest < ActionDispatch::IntegrationTest
 
   test "予算変動を理由に購入確定を止めない" do
     request = create_request(user: @member, equipment: @equipment)
-    request.approve!(amount: 9_000)
+    request.approve(amount: 9_000)
     @budget.change_amount!(new_amount: 0)
     sign_in(@admin)
     patch confirm_purchase_admin_purchase_request_path(request),
@@ -57,7 +57,7 @@ class PurchasingFlowTest < ActionDispatch::IntegrationTest
 
   test "購入中止と購入確定は片方のみ成立" do
     request = create_request(user: @member, equipment: @equipment)
-    request.approve!(amount: 8_000)
+    request.approve(amount: 8_000)
     sign_in(@admin)
     patch cancel_admin_purchase_request_path(request)
     assert request.reload.canceled?

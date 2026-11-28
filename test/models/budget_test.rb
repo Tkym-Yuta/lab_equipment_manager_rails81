@@ -10,10 +10,10 @@ class BudgetTest < ActiveSupport::TestCase
   test "承認済み確保と購入額を別計算しマイナス残額を表現" do
     budget = create_budget(amount: 10_000)
     request = create_request
-    request.approve!(amount: 8_000)
+    request.approve(amount: 8_000)
     assert_equal 8_000, budget.reserved_amount
     assert_equal 0, budget.spent_amount
-    request.confirm_purchase!(actual_amount: 12_000, purchased_on: Date.current)
+    request.confirm_purchase(actual_amount: 12_000, purchased_on: Date.current)
     assert_equal 0, budget.reserved_amount
     assert_equal 12_000, budget.spent_amount
     assert_equal(-2_000, budget.remaining_amount)
@@ -23,7 +23,7 @@ class BudgetTest < ActiveSupport::TestCase
   test "予算減額は既存支出より少なくても実行できる" do
     budget = create_budget(amount: 10_000)
     request = create_request
-    request.approve!(amount: 8_000)
+    request.approve(amount: 8_000)
     budget.change_amount!(new_amount: 1_000)
     assert_equal(-7_000, budget.remaining_amount)
   end
