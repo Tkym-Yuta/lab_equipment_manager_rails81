@@ -1,19 +1,25 @@
 class User < ApplicationRecord
-  has_many :purchase_requests, dependent: :restrict_with_exception
-  has_secure_password
+    has_many :purchase_requests, dependent: :restrict_with_exception
 
-  before_validation :normalize_email
+    before_validation :downcase_email
+    # バリデーション
+    validates :name, presence: true, length: { maximum: 255 }
+    validates :email, presence: true,
+    length: { maximum: 255 },
+    format: { with: URI::MailTo::EMAIL_REGEXP },
+    uniqueness: { case_sensitive: false }
+    has_secure_password
+    validates :password, presence: true, length: { minimum: 8 }, allow_nil: true
 
-  validates :name, presence: true, length: { maximum: 255 }
-  validates :email, presence: true, length: { maximum: 255 },
-            format: { with: URI::MailTo::EMAIL_REGEXP },
-            uniqueness: { case_sensitive: false }
-  validates :password, length: { minimum: 8 }, allow_nil: true
-  validates :admin, inclusion: { in: [true, false] }
+    # 渡された文字列のハッシュ値を返す
+    def self.digest(string)
+      cost = ActiveModel::SecurePassword.min_cost ? BCrypt::Engine::MIN_COST : BCrypt::Engine.cost
+      BCrypt::Password.create(string, cost: cost)
+    end
 
-  private
-
-  def normalize_email
-    self.email = email.strip.downcase if email.present?
-  end
+    private
+      # メールアドレスを全て小文字にする
+      def downcase_email
+        email&.downcase!
+      end
 end

@@ -1,9 +1,23 @@
-<div class="page-head"><h1>ユーザー一覧</h1><%= link_to "新規ユーザー登録", new_admin_user_path, class: "button primary" %></div>
-<div class="table-scroll"><table>
-  <thead><tr><th>氏名</th><th>メールアドレス</th><th>権限</th></tr></thead>
-  <tbody>
-    <% @users.each do |user| %>
-      <tr><td><%= user.name %></td><td><%= user.email %></td><td><%= user.admin? ? "管理者" : "メンバー" %></td></tr>
-    <% end %>
-  </tbody>
-</table></div>
+<% provide(:title, "ユーザー一覧") %>
+
+<header class="lab-page-heading">
+  <h1>ユーザー一覧</h1>
+  <%= link_to "新規ユーザー登録", new_admin_user_path, class: "lab-button" %>
+</header>
+
+<div class="lab-table-wrap">
+  <table class="lab-table">
+    <thead>
+      <tr><th scope="col">氏名</th><th scope="col">メールアドレス</th><th scope="col" class="lab-nowrap">権限</th></tr>
+    </thead>
+    <tbody>
+      <% @users.each do |user| %>
+        <tr>
+          <td><strong><%= user.name %></strong></td>
+          <td class="lab-wrap-text"><%= user.email %></td>
+          <td><span class="lab-status" data-status="<%= 'admin' if user.admin? %>"><%= user.admin? ? "管理者" : "メンバー" %></span></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+</div>

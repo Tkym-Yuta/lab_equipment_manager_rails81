@@ -1,116 +1,154 @@
-# 研究室 備品購入・予算管理アプリ（Rails 8.1）
+# 研究室備品購入・予算管理アプリ
 
-Money Forward インターン課題の基本設計書 v2.1（`DESIGN_v2_1.md`）に基づいて実装した、Rails + MySQLのサンプルアプリケーション一式です。**サービスクラスは使わず、Controller + Model + ERBで構成**しています。
+研究室の備品購入申請から承認、購入結果の記録までを管理するWebアプリケーションです。
 
-## 対応範囲
+## アプリケーションの概要
 
-- Rails Tutorial方式：`has_secure_password`、`SessionsController`、`SessionsHelper`、Cookieベースの`session`、管理者認可
-- 5モデル：`User`、`Equipment`、`Budget`、`PurchaseRequest`、`PurchasedEquipment`
-- 5状態：申請済み（0）、承認済み（1）、却下（2）、購入済み（3）、購入中止（4）
-- 15画面：ログイン／有効備品一覧／購入申請／申請一覧／申請詳細／購入履歴／ユーザー登録／備品マスタ一覧・登録・編集／予算一覧・登録・編集／ユーザー登録完了／ユーザー一覧
-- 管理者操作：初回承認／却下／購入確定／購入中止
-- 確定済みの仕様：**参考単価変更で状態遷移しない**、当初承認額を保持、実購入額と年度予算が超過しても購入実績を記録して警告する、承認時だけ予算不足を拒否
-- MySQLの外部キー、ユニークインデックス、金額・状態・状態別承認情報のCHECK制約
-- Rails標準のMinitestモデルテスト・結合テスト
+### 解決する課題
 
-**未実装（設計上の予定）：** 申請理由（`reason`）は後日マイグレーションで追加。購入確定後の訂正、ユーザー編集、パスワード変更、在庫管理などもMVP対象外です。
+研究室の備品購入をチャットや表計算で管理すると、申請状況や予算残額、購入結果を確認するために、複数の場所を確認する必要があります。
 
-## 推奨環境
+このアプリでは、購入申請・承認・予算・購入履歴を関連付けて管理し、情報を確認しやすくすることを目指します。
 
-- Ruby **3.2以上**（`.ruby-version`は一例として3.3.8）
-- Rails **8.1系**（Gemfileは 8.1.4.1 以上・8.2未満）
-- MySQL **8.0.16以上**（CHECK制約を使うため。MySQL 8.4も可）
-- Bundler、MySQLクライアント・開発用ヘッダー（mysql2のビルドに必要）
+### 対象ユーザーと利用場面
 
-### Gemfile
+- **一般メンバー**：登録済みの備品から購入を申請し、自分の申請状況を確認する。
+- **管理者**：申請を確認して承認・却下し、購入結果や年度予算を管理する。
 
-Rails Tutorialで使う**bcrypt**、**Minitest**（Rails標準）、**Faker**、**minitest-reporters**を優先。Rails 8.1の環境に合わせて `mysql2`、Puma、Propshaft、Bootsnapも追加しています。古い `bootstrap-sass` や Rails 8.1 の互換性を確認していない古いGemは導入していません。画面CSSは標準のCSSを使用します。
+購入履歴は全員が確認できます。なお、このアプリは在庫管理を行うものではなく、アプリで購入確定した記録を購入履歴として表示します。
 
-**重要：** 提供環境からRubyGemsへ接続できず、`bundle install`、MySQLを使うマイグレーション、実際のRailsテストは**未実行**です。Rubyソースの構文チェックは実施しました。`Gemfile.lock`、`db/schema.rb`は推測で生成せず、以下のセットアップで**実環境から生成**してください。初回起動後に動作確認が必要です。
+### 提供価値
 
-## 新しいディレクトリで試す手順
+- 申請から購入結果までの流れを追いやすくする。
+- 年度予算の確保額・購入済み金額・残額を確認しやすくする。
+- 承認額と実購入額を区別し、差額を確認できるようにする。
+
+## 公開URL
+
+公開予定です。
+
+ログインの際に、使用。
+
+| 役割 | メールアドレス | パスワード |
+| --- | --- | --- |
+| 管理者 | `admin@example.test` | `password` |
+| メンバー | `member-01@example.test` | `password` |
+
+## 開発環境
+
+- Ruby 3.2.10
+- Rails 8.1.4.1
+- MySQL 26.10.0（Homebrew）
+
+## セットアップ方法
+
+以下はローカルの開発環境で動作させるための手順です。
+
+### 1. リポジトリを取得
 
 ```bash
-# ZIPを展開したディレクトリへ
-cd lab_equipment_manager_rails81
+git clone <リポジトリURL>
+cd <リポジトリのディレクトリ名>
+```
 
-ruby -v
-bundle -v
+`<リポジトリURL>` と `<リポジトリのディレクトリ名>` は実際の値に置き換えてください。
+
+### 2. 依存ライブラリをインストール
+
+```bash
 bundle install
+```
 
-# 既に作成済みのMySQLユーザー lab_app のパスワードを対話入力
-read -s LAB_DB_PASSWORD
+MySQLを起動しておいてください。`mysql2` のインストールには、環境に応じてMySQLのクライアントライブラリが必要です。
+
+### 3. MySQLのユーザーとデータベースを準備
+
+開発環境とテスト環境では、MySQLユーザー `lab_app` を使用します。
+
+MySQLに管理権限を持つユーザーでログインし、例えば次のように準備します。
+
+```sql
+CREATE DATABASE IF NOT EXISTS lab_equipment_manager_development
+  CHARACTER SET utf8mb4;
+
+CREATE DATABASE IF NOT EXISTS lab_equipment_manager_test
+  CHARACTER SET utf8mb4;
+
+CREATE USER 'lab_app'@'localhost' IDENTIFIED BY '設定するパスワード';
+
+GRANT ALL PRIVILEGES ON lab_equipment_manager_development.*
+  TO 'lab_app'@'localhost';
+
+GRANT ALL PRIVILEGES ON lab_equipment_manager_test.*
+  TO 'lab_app'@'localhost';
+```
+
+`lab_app` がすでに存在する場合は、`CREATE USER` を再実行せず、既存ユーザーの設定と権限を確認してください。
+
+パスワードは各自で設定し、リポジトリに記載・コミットしないでください。
+
+### 4. 環境変数を設定
+
+Railsを起動するターミナルで、DB接続用パスワードを環境変数に設定します。
+
+```bash
+read -rs LAB_DB_PASSWORD
+echo
 export LAB_DB_PASSWORD
+```
 
-# 開発用・テスト用DBが既にある場合も、スキーマを適用
-bin/rails db:prepare
-bin/rails db:migrate:status
-bin/rails routes
+入力した文字は画面に表示されません。手順3で設定したパスワードを入力してください。
 
-# 最初の管理者を登録（画面から最初の管理者は作れない）
-bin/rails runner script/create_admin.rb
+続けて、開発用seedで作成する管理者・メンバーのパスワードを設定します。
 
-# 起動
+```bash
+read -rs LAB_SEED_ADMIN_PASSWORD
+echo
+export LAB_SEED_ADMIN_PASSWORD
+
+read -rs LAB_SEED_MEMBER_PASSWORD
+echo
+export LAB_SEED_MEMBER_PASSWORD
+```
+
+これらの環境変数は、設定したターミナルで有効です。新しいターミナルで作業する場合は、再設定してください。
+
+### 5. マイグレーションと初期データの登録
+
+```bash
+bin/rails db:migrate
+bin/rails db:seed
+```
+
+`db:seed` は開発環境用です。seedの内容や、既存データがある場合の動作を確認してから実行してください。
+
+## アプリケーションの実行方法
+
+環境変数を設定したターミナルで、次を実行します。
+
+```bash
 bin/rails server
 ```
 
-開くURL： <http://localhost:3000>
+ブラウザで以下を開きます。
 
-DB名は `lab_equipment_manager_development` / `lab_equipment_manager_test`。接続ユーザーは `lab_app`。`config/database.yml` はパスワードを環境変数から読みます。`read -s` で入力したパスワードは画面に表示されず、Gitにも記録されません（VS Codeの新しいターミナルでは再設定が必要なことがあります）。
+http://localhost:3000
 
-### 現在のRailsプロジェクトへ反映する場合（重要）
+### 開発用アカウント
 
-すでに `rails new` で作成したプロジェクトがあるなら、**プロジェクト全体を無確認で上書きしないでください**。Gemfile・設定・既存マイグレーションにローカル固有の変更があり得ます。
+seedを実行すると、開発用のアカウントを利用できます。
 
-1. まず既存プロジェクトをGitコミットしてバックアップします。
-2. ZIPの `app/`、`test/`、`config/routes.rb` などの差分を確認して取り込みます。
-3. 既存マイグレーションとZIP内の `db/migrate/` は**どちらか一組に統一**します。両方を残すと同一テーブル作成が重複します。
-4. `config/database.yml` の接続先や環境変数名を確認します。
-5. 旧DBにデータがない場合に限り、下記のリセットを実施します。
+| 役割 | メールアドレス | パスワード |
+| --- | --- | --- |
+| 管理者 | `admin@example.test` | seed実行時に設定した `LAB_SEED_ADMIN_PASSWORD` |
+| メンバー | `member-01@example.test` | seed実行時に設定した `LAB_SEED_MEMBER_PASSWORD` |
 
-```bash
-# 注意！development DBを削除して作り直します。必ず接続先とデータの有無を確認すること。
-bin/rails db:migrate:reset
-RAILS_ENV=test bin/rails db:prepare
-```
+これらはローカル開発用のアカウントです。公開環境で使用するアカウントについては、公開方法を決めたうえで別途案内します。
 
-**共有DB、本番DB、保存が必要なデータがあるDBではリセットしないでください。** 既に存在するマイグレーションがGitで共有済みなら変更用マイグレーションを追加してください。
+**注意：** 既存のユーザーがいる状態でseedを再実行しても、設定した環境変数の値にパスワードが更新されるとは限りません。
 
-## テスト
+## 詳細資料
 
-```bash
-RAILS_ENV=test bin/rails db:prepare
-bin/rails test
-bin/rails test test/models/purchase_request_test.rb
-bin/rails test test/integration/purchasing_flow_test.rb
-```
+要件定義、業務ルール、設計判断、テスト、スコープなどの詳細は、今後 `docs` フォルダにまとめる予定です。
 
-モデルテストは金額・状態遷移・予算超過、結合テストはログイン、管理者認可、申請→承認→超過購入確定などを確認します。**同時接続の厳密な検証**は別途、MySQLで実接続を複数用いたテストが必要です（`TESTING_CHECKLIST.md`参照）。
-
-## 設計上の重要な注意点
-
-- **予算残額** = 年間予算額 − 未購入承認額の合計 − 購入済み実購入額の合計。残額がマイナスでも有効な値です。
-- **新規承認**では、対象年度Budget行をロックし、残額が負または承認予定額が残額を超える場合は拒否します。
-- **購入確定**ではBudgetと申請をロックし、購入記録作成と状態変更を同一トランザクションにまとめます。他の管理者が表示後に予算を変更していても、その変化のみを理由に再確認しません。
-- 購入確定後はその操作時点の予算残額で超過警告を出しますが、その後にさらに予算が変わることはあります。
-- `unit_price_at_approval`は承認時の現在参考単価のスナップショットです。初回承認後に変更しません。
-- `purchased_equipments.quantity` / `equipment_id` はありません。申請を経由して取得します。
-- ユーザー登録は管理者が行います。初期パスワードは成功POSTレスポンスにのみ表示し、Flash/セッション/DBへ平文を保存しません。本人への伝達方法は運用で決める必要があります。
-- データ整合性とサーバー側の認可が優先。ブラウザJSの金額試算は参考値です。
-- **実運用前**にはパスワード再設定、監査ログ、購入訂正、バックアップ、運用権限、セキュリティレビューが必要です。
-
-## フォルダ構成
-
-```text
-app/models/           5モデル＋ApplicationRecord
-app/controllers/      共通Controller＋admin名前空間
-app/helpers/          SessionsHelper、表示用ヘルパー
-app/views/            15画面、共通・状態別partial
-app/assets/           CSSと入力中の試算用JS（保存判定には使わない）
-config/routes.rb      RESTful routes＋管理者の4つのmember PATCH
-db/migrate/           5マイグレーション
-script/create_admin.rb 対話式初期管理者作成
-test/                 Minitestモデル・結合テスト
-DESIGN_v2_1.md        基準設計書
-TESTING_CHECKLIST.md  手動・並行検証のチェックリスト
-```
+生成AIの利用記録は `AI_USAGE.md` にまとめる予定です。

@@ -1,2 +1,11 @@
-<div class="page-head"><h1><%= @budget.fiscal_year %>年度の予算編集</h1><%= link_to "一覧へ戻る", admin_budgets_path %></div>
+<% provide(:title, "年度予算編集") %>
+
+<%= link_to "← 年度予算一覧へ戻る", admin_budgets_path, class: "lab-back" %>
+<header class="lab-page-heading">
+  <div>
+    <h1><%= @budget.fiscal_year %>年度の予算編集</h1>
+    <p class="lab-lead">現在の予算状況を確認し、変更後の予算額を入力します。</p>
+  </div>
+</header>
+
 <%= render "form", budget: @budget %>

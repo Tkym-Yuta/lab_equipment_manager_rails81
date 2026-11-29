@@ -1,10 +1,43 @@
-<div class="page-head">
-  <h1>購入申請 #<%= @purchase_request.id %></h1>
-  <%= link_to "申請一覧に戻る", purchase_requests_path(**(@return_query || {})) %>
-</div>
-<% if @error_message.present? %><div class="message message-warning" role="alert"><%= @error_message %></div><% end %>
-<%= render "request_information", purchase_request: @purchase_request %>
-<% if current_user.admin? %>
-  <%= render "budget_information", budget: @budget, purchase_request: @purchase_request %>
-  <%= render "admin_actions", purchase_request: @purchase_request %>
+<% provide(:title, "購入申請詳細") %>
+
+<% list_path = current_user.admin? ? purchase_requests_path(**(@return_query || {})) : purchase_requests_path %>
+<% show_budget = current_user.admin? && !@purchase_request.rejected? %>
+
+<header class="lab-page-heading lab-request-heading">
+  <h1>購入申請詳細</h1>
+  <div class="lab-request-heading-links">
+    <span class="lab-status" data-status="<%= @purchase_request.status %>"><%= purchase_request_status_label(@purchase_request) %></span>
+    <%= link_to "← 申請一覧へ戻る", list_path, class: "lab-back" %>
+  </div>
+</header>
+
+<% if @error_message.present? %>
+  <div id="error_explanation" class="lab-callout lab-callout--error" role="alert">
+    <p><%= @error_message %></p>
+  </div>
 <% end %>
+
+<div class="lab-request-layout <%= show_budget ? 'lab-request-layout--split' : 'lab-narrow' %>">
+  <section class="lab-panel">
+    <%= render "purchase_requests/request_information", purchase_request: @purchase_request %>
+  </section>
+
+  <% if show_budget %>
+    <section class="lab-panel lab-budget-detail">
+      <h2>予算状況</h2>
+      <% if @budget.present? %>
+        <%= render "purchase_requests/budget_information", budget: @budget, reference: true %>
+      <% elsif @purchase_request.submitted? %>
+        <div class="lab-callout lab-callout--warning">
+          <p>現在年度の予算は登録されていません。</p>
+          <%= link_to "年度予算を登録する", new_admin_budget_path %>
+        </div>
+      <% else %>
+        <p class="lab-callout lab-callout--warning">対象の予算情報を取得できませんでした。</p>
+      <% end %>
+    </section>
+
+    <%= render "purchase_requests/admin_actions", purchase_request: @purchase_request,
+               budget: @budget, return_query: @return_query || {} %>
+  <% end %>
+</div>

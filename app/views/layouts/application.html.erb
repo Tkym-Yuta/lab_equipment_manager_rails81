@@ -1,40 +1,24 @@
 <!DOCTYPE html>
 <html lang="ja">
   <head>
-    <title>研究室 備品購入・予算管理</title>
-    <meta name="viewport" content="width=device-width,initial-scale=1">
-    <%= csrf_meta_tags %>
-    <%= csp_meta_tag %>
-    <%= stylesheet_link_tag "application", "data-turbo-track": "reload" %>
-    <%= javascript_include_tag "application", defer: true %>
+    <meta charset="utf-8">
+    <title><%= full_title(yield(:title)) %></title>
+
+    <%= render "layouts/rails_default" %>
   </head>
-  <body>
-    <header class="site-header">
-      <div class="header-inner">
-        <%= link_to "研究室 備品購入・予算管理", root_path, class: "brand" %>
-        <% if logged_in? %>
-          <nav aria-label="メインナビゲーション">
-            <%= link_to "備品一覧", equipment_index_path %>
-            <%= link_to "購入申請", purchase_requests_path %>
-            <%= link_to "購入済み備品", purchased_equipments_path %>
-            <% if current_user.admin? %>
-              <%= link_to "ユーザー一覧", admin_users_path %>
-              <%= link_to "備品マスタ", admin_equipment_index_path %>
-              <%= link_to "年度予算", admin_budgets_path %>
-            <% end %>
-          </nav>
-          <div class="user-menu">
-            <span><%= current_user.name %><%= "（管理者）" if current_user.admin? %></span>
-            <%= button_to "ログアウト", session_path, method: :delete, class: "link-button" %>
-          </div>
-        <% end %>
-      </div>
-    </header>
-    <main class="container">
-      <% if notice.present? %><div class="message message-success" role="status"><%= notice %></div><% end %>
-      <% if alert.present? %><div class="message message-warning" role="alert"><%= alert %></div><% end %>
+
+  <body class="lab-layout">
+    <%= render "layouts/header" %>
+
+    <main class="lab-content lab-main">
+      <% flash.each do |message_type, message| %>
+        <%= content_tag(:div, message, class: "alert alert-#{message_type}",
+                        role: (message_type.to_s == "notice" ? "status" : "alert")) %>
+      <% end %>
+
       <%= yield %>
     </main>
-    <footer class="site-footer">研究室 備品購入・予算管理 / Rails 8.1 学習課題</footer>
+
+    <%= render "layouts/footer" %>
   </body>
 </html>

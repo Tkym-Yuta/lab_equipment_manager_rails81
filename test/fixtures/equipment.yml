@@ -1,0 +1,9 @@
+active_equipment:
+  name: テスト用モニター
+  unit_price: 25000
+  active: true
+
+inactive_equipment:
+  name: テスト用旧型モニター
+  unit_price: 15000
+  active: false

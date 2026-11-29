@@ -1,0 +1,38 @@
+<header class="lab-header">
+  <div class="lab-header-inner">
+    <%= link_to root_path, class: "lab-brand", id: "logo" do %>
+      <span class="lab-mark" aria-hidden="true"></span>
+      <span class="lab-brand-text">
+        <strong>LAB <span>EQUIP</span></strong>
+        <span>研究室 備品購入申請</span>
+      </span>
+    <% end %>
+
+    <% if logged_in? %>
+      <%= render "layouts/primary_navigation" %>
+      <%= render "layouts/signed_in_account" %>
+
+      <details class="lab-mobile-menu">
+        <summary class="lab-mobile-menu-toggle">
+          <span class="lab-menu-icon" aria-hidden="true"></span>
+          メニュー
+        </summary>
+        <div class="lab-mobile-menu-panel">
+          <%= render "layouts/primary_navigation" %>
+          <%= render "layouts/admin_navigation" if current_user.admin? %>
+          <%= render "layouts/signed_in_account" %>
+        </div>
+      </details>
+    <% else %>
+      <div class="lab-account">
+        <%= link_to "ログイン", login_path, class: "lab-session-link" %>
+      </div>
+    <% end %>
+  </div>
+
+  <% if logged_in? && current_user.admin? %>
+    <div class="lab-secondary">
+      <%= render "layouts/admin_navigation" %>
+    </div>
+  <% end %>
+</header>

@@ -1,0 +1,4 @@
+<div class="lab-account lab-account--signed-in">
+  <span><%= current_user.name %><%= "（管理者）" if current_user.admin? %></span>
+  <%= button_to "ログアウト", logout_path, method: :delete, class: "lab-session-link" %>
+</div>

@@ -1,12 +1,36 @@
-<div class="page-head"><h1>購入済み備品</h1><p class="muted">購入ロットの履歴です（現在の在庫数を表すものではありません）。</p></div>
-<div class="table-scroll"><table>
-  <thead><tr><th>購入日</th><th>備品</th><th>数量</th><th>実購入額（税込・送料込）</th><th>申請番号</th></tr></thead>
-  <tbody>
-    <% @purchased_equipments.each do |purchase| %>
-      <tr><td><%= l(purchase.purchased_on) %></td><td><%= purchase.purchase_request.equipment.name %></td>
-      <td><%= purchase.quantity %></td><td><%= yen(purchase.actual_amount) %></td>
-      <td><%= link_to "##{purchase.purchase_request_id}", purchase_request_path(purchase.purchase_request) if current_user.admin? || purchase.purchase_request.user_id == current_user.id %></td></tr>
-    <% end %>
-  </tbody>
-</table></div>
-<% if @purchased_equipments.empty? %><p class="empty">購入記録はまだありません。</p><% end %>
+<% provide(:title, "購入履歴") %>
+
+<header class="lab-page-heading">
+  <div>
+    <h1>全体の購入履歴</h1>
+    <p class="lab-lead">すべてのメンバーの申請のうち、購入が確定した記録です。</p>
+  </div>
+</header>
+
+<% if @purchased_equipments.empty? %>
+  <p class="lab-panel lab-empty">購入履歴はありません。</p>
+<% else %>
+  <div class="lab-table-wrap">
+    <table class="lab-table" aria-describedby="purchase-history-note">
+      <thead>
+        <tr>
+          <th scope="col" class="lab-nowrap">購入日</th>
+          <th scope="col">備品名</th>
+          <th scope="col" class="lab-amount">数量</th>
+          <th scope="col" class="lab-amount">実購入額</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @purchased_equipments.each do |purchase| %>
+          <tr>
+            <td class="lab-nowrap"><%= purchase.purchased_on.strftime("%Y/%m/%d") %></td>
+            <td><%= purchase.purchase_request.equipment.name %></td>
+            <td class="lab-amount"><%= purchase.quantity %></td>
+            <td class="lab-amount"><%= yen(purchase.actual_amount) %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+  <p id="purchase-history-note" class="lab-hint">実購入額は税込・送料込みの総額です。この履歴は現在の在庫を示すものではありません。</p>
+<% end %>

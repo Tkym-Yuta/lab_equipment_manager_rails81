@@ -1,20 +1,40 @@
-<%= render "shared/errors", record: equipment_item %>
-<section class="panel narrow">
-  <%= form_with model: equipment_item,
-      url: equipment_item.persisted? ? admin_equipment_path(equipment_item) : admin_equipment_index_path,
-      method: equipment_item.persisted? ? :patch : :post, local: true do |f| %>
-    <% if equipment_item.persisted? %>
-      <p>備品名：<strong><%= equipment_item.name %></strong>（名前の変更不可）</p>
+<%= render "shared/errors", object: equipment_item %>
+
+<section class="lab-panel lab-narrow">
+  <%= form_with model: equipment_item, url: form_url, method: form_method do |f| %>
+    <% if editing %>
+      <dl class="lab-details lab-details--summary">
+        <dt>備品名</dt><dd><strong><%= equipment_item.name %></strong></dd>
+      </dl>
     <% else %>
-      <div class="field"><%= f.label :name, "備品名" %><%= f.text_field :name, required: true %></div>
+      <div class="lab-field">
+        <%= f.label :name, "備品名" %>
+        <%= f.text_field :name, required: true %>
+      </div>
     <% end %>
-    <div class="field"><%= f.label :unit_price, "参考単価（円・税込・送料別）" %>
-      <%= f.number_field :unit_price, min: 0, max: 2_147_483_647, step: 1, required: true %></div>
-    <% if equipment_item.persisted? %>
-      <div class="field"><%= f.label :active, "有効状態" %>
-        <%= f.select :active, [["有効（新規申請可能）", true], ["無効（新規申請不可）", false]] %></div>
-      <p class="muted">参考単価を変更しても、承認済み申請の状態や当初承認額は変更しません。</p>
+
+    <div class="lab-field">
+      <%= f.label :unit_price, "参考単価（税込・送料別）" %>
+      <div class="lab-input-unit">
+        <%= f.number_field :unit_price, min: 0, step: 1, required: true, class: "lab-number-input",
+                           aria: { describedby: "equipment-price-hint" } %>
+        <span aria-hidden="true">円</span>
+      </div>
+      <p id="equipment-price-hint" class="lab-hint">1個あたりの参考単価を円単位で入力します。</p>
+    </div>
+
+    <% if editing %>
+      <div class="lab-confirmation">
+        <%= f.label :active, class: "lab-checkbox" do %>
+          <%= f.check_box :active, aria: { describedby: "equipment-active-hint" } %>
+          <span>有効</span>
+        <% end %>
+        <p id="equipment-active-hint" class="lab-hint">チェックを外すと、この備品の新規申請を受け付けなくなります。</p>
+      </div>
     <% end %>
-    <%= f.submit equipment_item.persisted? ? "更新する" : "登録する", class: "button primary" %>
+
+    <div class="lab-actions">
+      <%= f.submit(editing ? "更新する" : "登録する", class: "lab-button") %>
+    </div>
   <% end %>
 </section>

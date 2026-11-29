@@ -1,2 +1,15 @@
-<div class="page-head"><h1>備品マスタ編集</h1><%= link_to "一覧へ戻る", admin_equipment_index_path %></div>
-<%= render "form", equipment_item: @equipment_item %>
+<% provide(:title, "備品編集") %>
+
+<%= link_to "← 備品マスタ一覧へ戻る", admin_equipment_index_path, class: "lab-back" %>
+<header class="lab-page-heading">
+  <div>
+    <h1>備品編集</h1>
+    <p class="lab-lead">参考単価と、新規申請の受付状態を変更します。</p>
+  </div>
+</header>
+
+<%= render "form",
+           equipment_item: @equipment_item,
+           form_url: admin_equipment_path(@equipment_item),
+           form_method: :patch,
+           editing: true %>

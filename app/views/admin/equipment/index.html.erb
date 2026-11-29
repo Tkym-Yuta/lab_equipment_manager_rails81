@@ -1,11 +1,39 @@
-<div class="page-head"><h1>備品マスタ</h1><%= link_to "備品を登録", new_admin_equipment_path, class: "button primary" %></div>
-<p class="muted">備品名は変更できません。無効化しても既存の申請・購入履歴は残ります。</p>
-<div class="table-scroll"><table>
-  <thead><tr><th>備品名</th><th>参考単価</th><th>状態</th><th></th></tr></thead>
-  <tbody>
-    <% @equipment.each do |item| %>
-      <tr><td><%= item.name %></td><td><%= yen(item.unit_price) %></td><td><%= item.active? ? "有効" : "無効" %></td>
-      <td><%= link_to "編集", edit_admin_equipment_path(item) %></td></tr>
-    <% end %>
-  </tbody>
-</table></div>
+<% provide(:title, "備品マスタ一覧") %>
+
+<header class="lab-page-heading">
+  <div>
+    <h1>備品マスタ一覧</h1>
+    <p class="lab-lead">申請に使う備品の参考単価と有効状態を管理します。</p>
+  </div>
+  <%= link_to "新規備品登録", new_admin_equipment_path, class: "lab-button" %>
+</header>
+
+<% if @equipment.empty? %>
+  <p class="lab-panel lab-empty">まだ備品が登録されていません。</p>
+<% else %>
+  <div class="lab-table-wrap">
+    <table class="lab-table">
+      <thead>
+        <tr>
+          <th scope="col">備品名</th>
+          <th scope="col" class="lab-amount">参考単価（税込・送料別）</th>
+          <th scope="col" class="lab-nowrap">状態</th>
+          <th scope="col" class="lab-row-action">操作</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @equipment.each do |equipment_item| %>
+          <tr>
+            <td><strong><%= equipment_item.name %></strong></td>
+            <td class="lab-amount"><%= yen(equipment_item.unit_price) %></td>
+            <td><span class="lab-status" data-status="<%= 'active' if equipment_item.active? %>"><%= equipment_item.active? ? "有効" : "無効" %></span></td>
+            <td class="lab-row-action">
+              <%= link_to "編集", edit_admin_equipment_path(equipment_item), class: "lab-button lab-button--secondary lab-button--small",
+                          aria: { label: "#{equipment_item.name}を編集" } %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% end %>

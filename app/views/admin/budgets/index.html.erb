@@ -1,14 +1,49 @@
-<div class="page-head"><h1>年度予算管理</h1><%= link_to "新しい年度予算を登録", new_admin_budget_path, class: "button primary" %></div>
-<p class="muted">年度は4月1日〜翌年3月31日。予算計上先は購入日ではなく、初回承認時の年度です。</p>
-<div class="table-scroll"><table>
-  <thead><tr><th>年度</th><th>予算総額</th><th>予算確保額（未購入分）</th><th>購入済み金額</th><th>残額・超過</th><th></th></tr></thead>
-  <tbody>
-    <% @budgets.each do |budget| %>
-      <tr><td><%= budget.fiscal_year %>年度</td><td><%= yen(budget.amount) %></td>
-      <td><%= yen(budget.reserved_amount) %></td><td><%= yen(budget.spent_amount) %></td>
-      <td class="<%= 'danger' if budget.remaining_amount.negative? %>"><%= yen(budget.remaining_amount) %>
-        <% if budget.overrun_amount.positive? %><small>（超過 <%= yen(budget.overrun_amount) %>）</small><% end %></td>
-      <td><%= link_to "編集", edit_admin_budget_path(budget) %></td></tr>
-    <% end %>
-  </tbody>
-</table></div>
+<% provide(:title, "年度予算管理") %>
+
+<header class="lab-page-heading">
+  <div>
+    <h1>年度予算管理</h1>
+    <p class="lab-lead">年度は4月1日〜翌年3月31日。購入実績は初回承認時の年度に計上されます。</p>
+  </div>
+  <%= link_to "新しい年度予算を登録", new_admin_budget_path, class: "lab-button" %>
+</header>
+
+<% if @budgets.empty? %>
+  <p class="lab-panel lab-empty">年度予算はまだ登録されていません。</p>
+<% else %>
+  <div class="lab-table-wrap">
+    <table class="lab-table">
+      <thead>
+        <tr>
+          <th scope="col" class="lab-nowrap">年度</th>
+          <th scope="col" class="lab-amount">予算総額</th>
+          <th scope="col" class="lab-amount">未購入分の承認額</th>
+          <th scope="col" class="lab-amount">購入済み金額</th>
+          <th scope="col" class="lab-amount">残額・超過</th>
+          <th scope="col" class="lab-row-action">操作</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @budgets.each do |budget| %>
+          <% reserved = budget.reserved_amount %>
+          <% spent = budget.spent_amount %>
+          <% remaining = budget.amount - reserved - spent %>
+          <tr>
+            <th scope="row" class="lab-nowrap"><%= budget.fiscal_year %>年度</th>
+            <td class="lab-amount"><%= yen(budget.amount) %></td>
+            <td class="lab-amount"><%= yen(reserved) %></td>
+            <td class="lab-amount"><%= yen(spent) %></td>
+            <td class="lab-amount <%= 'lab-negative' if remaining.negative? %>">
+              <strong><%= yen(remaining) %></strong>
+              <% if remaining.negative? %><small>超過 <%= yen(-remaining) %></small><% end %>
+            </td>
+            <td class="lab-row-action">
+              <%= link_to "編集", edit_admin_budget_path(budget), class: "lab-button lab-button--secondary lab-button--small",
+                          aria: { label: "#{budget.fiscal_year}年度の予算を編集" } %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% end %>

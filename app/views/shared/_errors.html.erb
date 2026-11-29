@@ -1,8 +1,8 @@
-<% if record.errors.any? %>
-  <div class="message message-warning" role="alert">
-    <strong>入力を確認してください</strong>
+<% if object.errors.any? %>
+  <div id="error_explanation" class="lab-callout lab-callout--error" role="alert">
+    <p><strong>入力内容を確認してください。</strong></p>
     <ul>
-      <% record.errors.full_messages.each do |message| %>
+      <% object.errors.full_messages.each do |message| %>
         <li><%= message %></li>
       <% end %>
     </ul>

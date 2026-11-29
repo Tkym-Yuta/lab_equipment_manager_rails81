@@ -1,26 +1,90 @@
 require "test_helper"
 
 class EquipmentTest < ActiveSupport::TestCase
-  test "名前一意・単価非負" do
-    create_equipment
-    assert_not Equipment.new(name: "モニター", unit_price: 100).valid?
-    assert_not Equipment.new(name: "別名", unit_price: -1).valid?
+  def setup
+    @equipment = Equipment.new(
+      name: "モデルテスト用備品",
+      unit_price: 1000,
+      active: true
+    )
   end
 
-  test "無効化しても既存申請は保持される" do
-    request = create_request
-    request.equipment.update!(active: false, unit_price: 15_000)
-    assert request.reload.submitted?
-    assert_equal 15_000, request.equipment.reload.unit_price
+  test "equipment should be valid" do
+    assert @equipment.valid?
   end
 
-  test "単価変更しても承認済み申請の状態と承認時単価は維持される" do
-    create_budget
-    request = create_request
-    request.approve(amount: 10_000)
-    request.equipment.update!(unit_price: 12_000)
-    assert request.reload.approved?
-    assert_equal 10_000, request.unit_price_at_approval
-    assert_equal 10_000, request.approved_amount
+  test "name should be present" do
+    @equipment.name = "   "
+
+    assert_not @equipment.valid?
+    assert @equipment.errors[:name].any?
+  end
+
+  test "name should be unique" do
+    @equipment.save!
+
+    duplicate = Equipment.new(
+      name: @equipment.name,
+      unit_price: 500,
+      active: true
+    )
+
+    assert_not duplicate.valid?
+    assert duplicate.errors[:name].any?
+  end
+
+  test "unit price can be zero" do
+    @equipment.unit_price = 0
+
+    assert @equipment.valid?
+  end
+
+  test "unit price should be present" do
+    @equipment.unit_price = nil
+
+    assert_not @equipment.valid?
+    assert @equipment.errors[:unit_price].any?
+  end
+
+  test "unit price should not be negative" do
+    @equipment.unit_price = -1
+
+    assert_not @equipment.valid?
+    assert @equipment.errors[:unit_price].any?
+  end
+
+  test "unit price should be an integer" do
+    @equipment.unit_price = "1.5"
+
+    assert_not @equipment.valid?
+    assert @equipment.errors[:unit_price].any?
+  end
+
+  test "unit price should not accept invalid strings" do
+    [ "abc", "10abc" ].each do |value|
+      @equipment.unit_price = value
+
+      assert_not @equipment.valid?, "#{value.inspect} should be invalid"
+      assert @equipment.errors[:unit_price].any?
+    end
+  end
+
+  test "unit price should not exceed the integer column limit" do
+    @equipment.unit_price = 2_147_483_648
+
+    assert_not @equipment.valid?
+    assert @equipment.errors[:unit_price].any?
+  end
+
+  test "inactive equipment should be valid" do
+    @equipment.active = false
+
+    assert @equipment.valid?
+  end
+
+  test "new equipment should be active by default" do
+    equipment = Equipment.new
+
+    assert equipment.active?
   end
 end

@@ -1,39 +1,127 @@
-<div class="page-head"><h1>購入申請一覧</h1><%= link_to "新しく申請する", equipment_index_path, class: "button primary" %></div>
-<% if current_user.admin? && @current_budget %>
-  <div class="panel compact">
-    <h2>現在年度（<%= @current_budget.fiscal_year %>年度）の予算状況 <small>※参考</small></h2>
-    <p><strong class="<%= 'danger' if @current_budget.remaining_amount.negative? %>"><%= remaining_badge(@current_budget) %></strong> ／ 総予算 <%= yen(@current_budget.amount) %> ／ 確保 <%= yen(@current_budget.reserved_amount) %> ／ 支出 <%= yen(@current_budget.spent_amount) %></p>
-    <p class="muted">個別申請の承認年度が異なる場合は、詳細画面で対象年度の予算を確認してください。</p>
+<% provide(:title, "購入申請一覧") %>
+
+<header class="lab-page-heading">
+  <div>
+    <h1>購入申請一覧</h1>
+    <p class="lab-lead">
+      <%= current_user.admin? ? "申請の状態を確認し、詳細から承認や購入確定に進めます。" : "自分の申請が承認されたか、購入が確定したかを確認できます。" %>
+    </p>
   </div>
-<% elsif current_user.admin? %>
-  <p class="message message-warning">現在年度の予算が未登録です。<%= link_to "予算を登録", new_admin_budget_path %></p>
-<% end %>
+  <%= link_to "申請できる備品へ", equipment_index_path, class: "lab-button" %>
+</header>
+
 <% if current_user.admin? %>
-  <%= form_with url: purchase_requests_path, method: :get, local: true, class: "filters" do %>
-    <div class="field"><%= label_tag :scope, "表示範囲" %>
-      <%= select_tag :scope, options_for_select([["全申請", "all"], ["自分の申請", "mine"]], @scope_filter) %></div>
-    <div class="field"><%= label_tag :status, "状態" %>
-      <%= select_tag :status, options_for_select([["要対応（申請済み）", "actionable"], ["すべて", "all"], ["申請済み", "submitted"], ["承認済み", "approved"], ["却下", "rejected"], ["購入済み", "purchased"], ["購入中止", "canceled"]], @status_filter) %></div>
-    <div class="field"><%= label_tag :sort, "並び順" %>
-      <%= select_tag :sort, options_for_select([["古い申請から", "oldest"], ["新しい申請から", "newest"], ["参考価格が高い順", "price_desc"]], @sort_filter) %></div>
-    <%= submit_tag "絞り込み", class: "button secondary" %>
+  <% if @current_budget.present? %>
+    <section class="lab-panel lab-budget-strip" aria-label="現在年度の予算状況">
+      <%= render "purchase_requests/budget_information", budget: @current_budget, reference: true %>
+    </section>
+  <% else %>
+    <div class="lab-callout lab-callout--warning">
+      <p>現在年度の予算は登録されていません。<%= link_to "年度予算を登録する", new_admin_budget_path %></p>
+    </div>
   <% end %>
+
+  <section class="lab-panel">
+    <h2>絞り込み・並び替え</h2>
+
+    <%= form_with url: purchase_requests_path, method: :get,
+                  class: "lab-filters", data: { controller: "request-filter" } do |f| %>
+      <div class="lab-field">
+        <%= f.label :scope, "表示範囲" %>
+        <%= f.select :scope, [["全申請", "all"], ["自分の申請", "mine"]],
+                     { selected: @scope_filter },
+                     data: { action: "change->request-filter#submit" } %>
+      </div>
+
+      <div class="lab-field">
+        <%= f.label :status, "状態" %>
+        <%= f.select :status,
+                     [["要対応", "actionable"], ["すべて", "all"], ["申請済み", "submitted"],
+                      ["承認済み", "approved"], ["却下", "rejected"],
+                      ["購入済み", "purchased"], ["購入中止", "canceled"]],
+                     { selected: @status_filter },
+                     data: { action: "change->request-filter#submit" } %>
+      </div>
+
+      <div class="lab-field">
+        <%= f.label :sort, "並び順" %>
+        <%= f.select :sort,
+                     [["状態順", "status"], ["申請日が古い順", "oldest"],
+                      ["申請日が新しい順", "newest"], ["参考金額が高い順", "price_desc"]],
+                     { selected: @sort_filter },
+                     data: { action: "change->request-filter#submit" } %>
+      </div>
+
+      <noscript><%= f.submit "表示", class: "lab-button lab-button--secondary" %></noscript>
+    <% end %>
+  </section>
 <% end %>
-<div class="table-scroll">
-  <table>
-    <thead><tr><th>申請日</th><% if current_user.admin? %><th>申請者</th><% end %><th>備品</th><th>数量</th><th><%= current_user.admin? ? "現在参考金額" : "承認額" %></th><th>状態</th><th></th></tr></thead>
+
+<% if @purchase_requests.empty? %>
+  <p class="lab-panel lab-empty">表示する申請はありません。</p>
+<% else %>
+  <div class="lab-table-wrap">
+  <table class="lab-table">
+    <thead>
+      <tr>
+        <% if current_user.admin? %>
+          <th scope="col">申請者</th>
+        <% end %>
+
+        <th scope="col" class="lab-nowrap">申請日</th>
+        <th scope="col">備品</th>
+        <th scope="col" class="lab-amount">数量</th>
+
+        <% if current_user.admin? %>
+          <th scope="col" class="lab-amount">現在の参考金額</th>
+        <% else %>
+          <th scope="col" class="lab-amount">承認額</th>
+        <% end %>
+
+        <th scope="col" class="lab-nowrap">状態</th>
+        <th scope="col" class="lab-row-action">詳細</th>
+      </tr>
+    </thead>
+
     <tbody>
-      <% @purchase_requests.each do |request| %>
+      <% @purchase_requests.each do |purchase_request| %>
         <tr>
-          <td><%= l(request.created_at, format: :short) %></td>
-          <% if current_user.admin? %><td><%= request.user.name %></td><% end %>
-          <td><%= request.equipment.name %></td><td><%= request.quantity %></td>
-          <td><%= yen(current_user.admin? ? request.reference_amount : request.approved_amount) %></td>
-          <td><span class="status"><%= request_status_label(request) %></span></td>
-          <td><%= link_to "詳細", purchase_request_path(request, status: @status_filter, sort: @sort_filter, scope: @scope_filter) %></td>
+          <% if current_user.admin? %>
+            <td><%= purchase_request.user.name %></td>
+          <% end %>
+
+          <td class="lab-nowrap"><%= purchase_request.created_at.strftime("%Y/%m/%d %H:%M") %></td>
+          <td><%= purchase_request.equipment.name %></td>
+          <td class="lab-amount"><%= purchase_request.quantity %></td>
+
+          <% if current_user.admin? %>
+            <td class="lab-amount"><%= yen(purchase_request.reference_amount) %></td>
+          <% else %>
+            <td class="lab-amount"><%= yen(purchase_request.approved_amount) %></td>
+          <% end %>
+
+          <td>
+            <span class="lab-status" data-status="<%= purchase_request.status %>"><%= purchase_request_status_label(purchase_request) %></span>
+          </td>
+
+          <td class="lab-row-action">
+            <% if current_user.admin? %>
+              <%= link_to "詳細",
+                          purchase_request_path(
+                            purchase_request,
+                            status: @status_filter,
+                            sort: @sort_filter,
+                            scope: @scope_filter
+                          ), class: "lab-button lab-button--secondary lab-button--small" %>
+            <% else %>
+              <%= link_to "詳細", purchase_request_path(purchase_request), class: "lab-button lab-button--secondary lab-button--small" %>
+            <% end %>
+          </td>
         </tr>
       <% end %>
     </tbody>
   </table>
-</div>
-<% if @purchase_requests.empty? %><p class="empty">条件に一致する購入申請はありません。</p><% end %>
+  </div>
+<% end %>
+
+<%= paginate @purchase_requests %>

@@ -1,17 +1,24 @@
-<% unless purchase_request.rejected? %>
-  <section class="panel">
-    <h2>予算状況 <small>（<%= budget ? "#{budget.fiscal_year}年度" : "現在年度" %>）</small></h2>
-    <% if budget %>
-      <p class="budget-remaining <%= 'danger' if budget.remaining_amount.negative? %>">予算残額 <strong><%= yen(budget.remaining_amount) %></strong></p>
-      <% if budget.overrun_amount.positive? %><p class="message message-warning">この年度の予算を<%= yen(budget.overrun_amount) %>超過しています。</p><% end %>
-      <div class="metric-grid">
-        <div><span>年間予算額</span><strong><%= yen(budget.amount) %></strong></div>
-        <div><span>予算確保額（未購入分）</span><strong><%= yen(budget.reserved_amount) %></strong></div>
-        <div><span>購入済み金額</span><strong><%= yen(budget.spent_amount) %></strong></div>
-      </div>
-      <p class="muted">ここでの金額は表示時点の参考値です。実行時には最新の状態を再検証します。</p>
-    <% else %>
-      <p class="message message-warning">現在年度の予算が未登録のため承認できません。<%= link_to "年度予算を登録", new_admin_budget_path %></p>
+<% reserved_amount = budget.reserved_amount %>
+<% spent_amount = budget.spent_amount %>
+<% remaining_amount = budget.amount - reserved_amount - spent_amount %>
+<% overrun_amount = [0, -remaining_amount].max %>
+
+<p class="lab-period">
+  <strong><%= budget.fiscal_year %>年度</strong>
+  <% if local_assigns[:reference] %><small>参考</small><% end %>
+</p>
+
+<dl class="lab-metrics">
+  <div class="lab-budget-remaining">
+    <dt>予算残額</dt>
+    <dd class="<%= 'lab-negative' if remaining_amount.negative? %>"><%= yen(remaining_amount) %></dd>
+    <% if overrun_amount.positive? %>
+      <dd class="lab-budget-overrun lab-negative">予算超過：<%= yen(overrun_amount) %></dd>
     <% end %>
-  </section>
-<% end %>
+  </div>
+  <div><dt>年間予算額</dt><dd><%= yen(budget.amount) %></dd></div>
+  <div><dt>未購入分の承認額</dt><dd><%= yen(reserved_amount) %></dd></div>
+  <div><dt>購入済み金額</dt><dd><%= yen(spent_amount) %></dd></div>
+</dl>
+
+<p class="lab-budget-formula">予算残額 ＝ 年間予算額 −（未購入分の承認額 ＋ 購入済み金額）</p>

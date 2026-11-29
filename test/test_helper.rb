@@ -2,26 +2,32 @@ ENV["RAILS_ENV"] ||= "test"
 require_relative "../config/environment"
 require "rails/test_help"
 require "minitest/reporters"
-Minitest::Reporters.use! Minitest::Reporters::ProgressReporter.new
+Minitest::Reporters.use!
 
-class ActiveSupport::TestCase
-  parallelize(workers: 1)
+module ActiveSupport
+  class TestCase
+    # Run tests in parallel with specified workers
+    # parallelize(workers: :number_of_processors)
+    parallelize(workers: 1)
 
-  def create_user(email: "member@example.com", admin: false)
-    User.create!(name: "テストユーザー", email: email,
-                 password: "password123", password_confirmation: "password123", admin: admin)
+    # Setup all fixtures in test/fixtures/*.yml for all tests in alphabetical order.
+    fixtures :all
+
+    # テストユーザがログイン中の場合にtrueを返す
+    def is_logged_in?
+      !session[:user_id].nil?
+    end
+
+    def log_in_as(user)
+      session[:user_id] = user.id
+    end
   end
+end
 
-  def create_equipment(name: "モニター", price: 10_000)
-    Equipment.create!(name: name, unit_price: price, active: true)
-  end
-
-  def create_budget(amount: 50_000, year: Budget.fiscal_year_for)
-    Budget.create!(fiscal_year: year, amount: amount)
-  end
-
-  def create_request(user: nil, equipment: nil, quantity: 1)
-    PurchaseRequest.create!(user: user || create_user,
-                            equipment: equipment || create_equipment, quantity: quantity)
+class ActionDispatch::IntegrationTest
+  # テストユーザとしてログインする
+  def log_in_as(user, password: "password")
+    post login_path, params: { session: { email: user.email,
+                                          password: password } }
   end
 end

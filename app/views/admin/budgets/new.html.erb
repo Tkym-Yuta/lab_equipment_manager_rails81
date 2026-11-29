@@ -1,2 +1,11 @@
-<div class="page-head"><h1>年度予算の登録</h1><%= link_to "一覧へ戻る", admin_budgets_path %></div>
+<% provide(:title, "年度予算登録") %>
+
+<%= link_to "← 年度予算一覧へ戻る", admin_budgets_path, class: "lab-back" %>
+<header class="lab-page-heading">
+  <div>
+    <h1>年度予算の登録</h1>
+    <p class="lab-lead">対象年度と、その年度に使える予算額を登録します。</p>
+  </div>
+</header>
+
 <%= render "form", budget: @budget %>

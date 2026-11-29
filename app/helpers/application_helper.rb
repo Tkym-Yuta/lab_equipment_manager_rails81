@@ -8,12 +8,13 @@ module ApplicationHelper
     value.nil? ? "—" : "#{number_with_delimiter(value)}円"
   end
 
-  def request_status_label(request)
-    STATUS_LABELS.fetch(request.status, request.status)
-  end
-
-  def remaining_badge(budget)
-    return "予算未登録" unless budget
-    budget.remaining_amount.negative? ? "予算超過 #{yen(budget.overrun_amount)}" : "残額 #{yen(budget.remaining_amount)}"
+  # ページごとの完全なタイトルを返す                            # コメント行
+  def full_title(page_title = "")                       # メソッド定義とオプション引数
+    base_title = "LAB EQUIP — 研究室 備品購入申請"
+    if page_title.empty?                                # 論理値テスト
+      base_title                                        # 暗黙の戻り値
+    else
+      "#{page_title} | #{base_title}"                   # 文字列の式展開
+    end
   end
 end

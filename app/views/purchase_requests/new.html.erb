@@ -1,17 +1,46 @@
-<div class="page-head"><h1>備品購入申請</h1><%= link_to "備品一覧へ戻る", equipment_index_path %></div>
-<%= render "shared/errors", record: @purchase_request %>
-<section class="panel narrow">
+<% provide(:title, "購入申請") %>
+
+<%= link_to "← 申請できる備品に戻る", equipment_index_path, class: "lab-back" %>
+<header class="lab-page-heading">
+  <div>
+    <h1>購入申請</h1>
+    <p class="lab-lead">備品と数量を確認して申請します。</p>
+  </div>
+</header>
+
+<%= render "shared/errors", object: @purchase_request %>
+
+<section class="lab-panel lab-narrow"
+  data-controller="request-preview"
+  data-request-preview-mode-value="reference"
+  data-request-preview-unit-value="<%= @equipment.unit_price %>"
+>
   <h2><%= @equipment.name %></h2>
-  <p>現在の参考単価：<strong><%= yen(@equipment.unit_price) %></strong>（税込・送料別）</p>
-  <%= form_with model: @purchase_request, url: purchase_requests_path, local: true do |f| %>
-    <%= f.hidden_field :equipment_id, value: @equipment.id %>
-    <div class="field">
+  <dl class="lab-details lab-details--summary">
+    <dt>現在の参考単価</dt><dd><strong><%= yen(@equipment.unit_price) %></strong> <small>（税込・送料別）</small></dd>
+  </dl>
+  <%= form_with model: @purchase_request do |f| %>
+    <%= f.hidden_field :equipment_id %>
+
+    <div class="lab-field">
       <%= f.label :quantity, "数量" %>
-      <%= f.number_field :quantity, min: 1, step: 1, required: true,
-            data: { quantity_input: true, unit_price: @equipment.unit_price } %>
+
+      <%= f.text_field :quantity,
+                       inputmode: "numeric",
+                       class: "lab-number-input",
+                       aria: { describedby: "request-quantity-hint" },
+                       data: {
+                         request_preview_target: "input",
+                         action: "input->request-preview#update"
+                       } %>
+
+      <p id="request-quantity-hint" class="lab-hint">1以上の整数を入力してください。</p>
     </div>
-    <p class="subtle-box">参考合計（送料別）：<strong data-reference-total><%= yen(@equipment.unit_price * (@purchase_request.quantity.to_i.nonzero? || 1)) %></strong></p>
-    <p class="muted">申請時点では予算は確保されません。承認時に管理者が承認額を決定します。</p>
-    <%= f.submit "購入を申請する", class: "button primary" %>
+
+    <div class="lab-callout">
+      <strong>参考金額：</strong><span data-request-preview-target="remaining" aria-live="polite">—</span>
+      <p class="lab-hint">参考単価と数量から計算した金額です。承認額や実購入額とは異なる場合があります。</p>
+    </div>
+    <%= f.submit "申請する", class: "lab-button" %>
   <% end %>
 </section>

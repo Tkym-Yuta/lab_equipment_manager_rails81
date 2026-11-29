@@ -1,0 +1,10 @@
+<nav class="lab-primary" aria-label="メインメニュー">
+  <%= link_to "申請できる備品", root_path, aria: { current: ("page" if controller_path == "equipment") } %>
+  <% requests_label = current_user.admin? ? "申請管理" : "自分の申請" %>
+  <%= link_to requests_label, purchase_requests_path,
+              aria: { current: ("page" if current_page?(purchase_requests_path)) } %>
+  <% history_label = current_user.admin? ? "購入履歴" : "全体の購入履歴" %>
+  <%= link_to history_label, purchased_equipments_path,
+              aria: { current: ("page" if current_page?(purchased_equipments_path)) } %>
+  <%= link_to "使い方", guide_path, aria: { current: ("page" if current_page?(guide_path)) } %>
+</nav>

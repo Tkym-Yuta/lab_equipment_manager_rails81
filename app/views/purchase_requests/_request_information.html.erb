@@ -1,23 +1,30 @@
-<section class="panel">
-  <div class="section-heading"><h2>申請情報</h2><span class="status"><%= request_status_label(purchase_request) %></span></div>
-  <dl class="detail-list">
-    <div><dt>申請者</dt><dd><%= purchase_request.user.name %></dd></div>
-    <div><dt>申請日時</dt><dd><%= l(purchase_request.created_at, format: :long) %></dd></div>
-    <div><dt>備品</dt><dd><%= purchase_request.equipment.name %></dd></div>
-    <div><dt>数量</dt><dd><%= purchase_request.quantity %>個</dd></div>
-    <div><dt>現在の参考単価</dt><dd><%= yen(purchase_request.equipment.unit_price) %></dd></div>
-    <div><dt>現在の参考合計（送料別）</dt><dd><%= yen(purchase_request.reference_amount) %></dd></div>
-    <% unless purchase_request.submitted? || purchase_request.rejected? %>
-      <div><dt>承認時参考単価</dt><dd><%= yen(purchase_request.unit_price_at_approval) %></dd></div>
-      <div><dt>当初承認額（税込・送料込）</dt><dd><strong><%= yen(purchase_request.approved_amount) %></strong></dd></div>
-      <div><dt>承認日時</dt><dd><%= l(purchase_request.approved_at, format: :long) %></dd></div>
-      <div><dt>予算計上年度</dt><dd><%= purchase_request.budget.fiscal_year %>年度</dd></div>
+<h2>申請情報</h2>
+
+<dl class="lab-request-facts">
+  <div><dt>申請者</dt><dd><%= purchase_request.user.name %></dd></div>
+  <div><dt>申請日時</dt><dd><%= purchase_request.created_at.strftime("%Y/%m/%d %H:%M") %></dd></div>
+  <div><dt>備品名</dt><dd><%= purchase_request.equipment.name %></dd></div>
+  <div><dt>数量</dt><dd><%= purchase_request.quantity %></dd></div>
+  <div><dt>現在の参考単価（税込・送料別）</dt><dd><%= yen(purchase_request.equipment.unit_price) %></dd></div>
+  <div><dt>現在の参考金額（税込・送料別）</dt><dd><%= yen(purchase_request.reference_amount) %></dd></div>
+
+  <% if purchase_request.approved_at.present? %>
+    <div><dt>承認日時</dt><dd><%= purchase_request.approved_at.strftime("%Y/%m/%d %H:%M") %></dd></div>
+    <div><dt>承認年度</dt><dd><%= purchase_request.budget.fiscal_year %>年度</dd></div>
+    <div><dt>承認時の参考単価（税込・送料別）</dt><dd><%= yen(purchase_request.unit_price_at_approval) %></dd></div>
+    <div><dt>当初承認額（税込・送料込み）</dt><dd><%= yen(purchase_request.approved_amount) %></dd></div>
+  <% end %>
+
+  <% if purchase_request.purchased? %>
+    <% purchase = purchase_request.purchased_equipment %>
+
+    <% if purchase.present? %>
+      <div><dt>購入日</dt><dd><%= purchase.purchased_on.strftime("%Y/%m/%d") %></dd></div>
+      <div><dt>実購入額（税込・送料込み）</dt><dd><%= yen(purchase.actual_amount) %></dd></div>
+      <% difference = purchase.actual_amount - purchase_request.approved_amount %>
+      <div><dt>当初承認額との差額</dt><dd><%= '+' if difference.positive? %><%= yen(difference) %></dd></div>
+    <% else %>
+      <div><dt>購入記録</dt><dd>購入記録を取得できませんでした。</dd></div>
     <% end %>
-    <% if purchase_request.purchased? && purchase_request.purchased_equipment %>
-      <div><dt>購入日</dt><dd><%= l(purchase_request.purchased_equipment.purchased_on) %></dd></div>
-      <div><dt>実購入額（税込・送料込）</dt><dd><strong><%= yen(purchase_request.purchased_equipment.actual_amount) %></strong></dd></div>
-      <% difference = purchase_request.purchased_equipment.actual_amount - purchase_request.approved_amount %>
-      <div><dt>当初承認額との差額</dt><dd class="<%= 'danger' if difference.positive? %>"><%= difference.positive? ? '+' : '' %><%= yen(difference) %></dd></div>
-    <% end %>
-  </dl>
-</section>
+  <% end %>
+</dl>

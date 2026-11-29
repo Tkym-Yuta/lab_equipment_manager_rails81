@@ -1,0 +1,65 @@
+<% provide(:title, "使い方ガイド") %>
+
+<header class="lab-page-heading">
+  <h1>使い方ガイド</h1>
+</header>
+
+<section class="lab-panel" aria-labelledby="guide-common-heading">
+  <h2 id="guide-common-heading">共通の使い方</h2>
+  <ol class="lab-guide-flow" role="list">
+    <li class="lab-guide-step">
+      <h3>備品を申請する</h3>
+      <p>備品を選び、数量を入れて申請</p>
+      <%= link_to "申請できる備品", equipment_index_path, class: "lab-button lab-button--secondary lab-button--small" %>
+      <span class="lab-guide-arrow" aria-hidden="true">→</span>
+    </li>
+    <li class="lab-guide-step">
+      <h3>申請状況を確認する</h3>
+      <p>自分の申請の状態と承認額を確認</p>
+      <% if current_user.admin? %>
+        <%= link_to "申請管理（自分の申請）", purchase_requests_path(scope: "mine", status: "all"),
+                    class: "lab-button lab-button--secondary lab-button--small" %>
+      <% else %>
+        <%= link_to "自分の申請", purchase_requests_path, class: "lab-button lab-button--secondary lab-button--small" %>
+      <% end %>
+      <span class="lab-guide-arrow" aria-hidden="true">→</span>
+    </li>
+    <li class="lab-guide-step">
+      <h3>購入履歴を見る</h3>
+      <p>購入確定後の記録を全員分確認</p>
+      <% history_label = current_user.admin? ? "購入履歴" : "全体の購入履歴" %>
+      <%= link_to history_label, purchased_equipments_path, class: "lab-button lab-button--secondary lab-button--small" %>
+    </li>
+  </ol>
+</section>
+
+<% if current_user.admin? %>
+  <section class="lab-panel" aria-labelledby="guide-admin-heading">
+    <h2 id="guide-admin-heading">管理者の使い方</h2>
+    <p class="lab-guide-preparation">
+      <strong>年度ごとの準備</strong>
+      <%= link_to "年度予算を登録する", admin_budgets_path, class: "lab-button lab-button--secondary lab-button--small" %>
+    </p>
+    <ol class="lab-guide-flow" role="list">
+      <li class="lab-guide-step">
+        <h3>申請を確認する</h3>
+        <p>「詳細」で備品と数量を確認</p>
+        <%= link_to "申請管理", purchase_requests_path, class: "lab-button lab-button--secondary lab-button--small" %>
+        <span class="lab-guide-arrow" aria-hidden="true">→</span>
+      </li>
+      <li class="lab-guide-step">
+        <h3>承認する</h3>
+        <p>承認額を入れ、予想残額を確認</p>
+        <p class="lab-guide-branch">却下した場合はここで終了</p>
+        <span class="lab-guide-arrow" aria-hidden="true">→</span>
+      </li>
+      <li class="lab-guide-step">
+        <h3>購入を確定する</h3>
+        <p>購入日と実購入額を入力し、確認欄にチェック</p>
+        <p class="lab-guide-branch">取りやめた場合は「購入中止」</p>
+        <%= link_to "承認済みの申請", purchase_requests_path(status: "approved"),
+                    class: "lab-button lab-button--secondary lab-button--small" %>
+      </li>
+    </ol>
+  </section>
+<% end %>

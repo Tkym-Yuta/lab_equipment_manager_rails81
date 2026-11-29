@@ -1,16 +1,27 @@
-<div class="heading-row">
-  <div><h1>申請できる備品</h1><p class="muted">表示単価は現在の税込・送料別の参考価格です。</p></div>
-</div>
-<% if @equipment.any? %>
-  <div class="cards">
-    <% @equipment.each do |item| %>
-      <article class="card">
-        <h2><%= item.name %></h2>
-        <p class="price"><%= yen(item.unit_price) %> <small>/ 個（参考）</small></p>
-        <%= link_to "この備品を申請", new_purchase_request_path(equipment_id: item.id), class: "button primary" %>
+<% provide(:title, "申請できる備品") %>
+
+<header class="lab-page-heading">
+  <div>
+    <h1>申請できる備品</h1>
+    <p class="lab-lead">購入を希望する備品を選んで、申請に進みます。</p>
+  </div>
+</header>
+
+<% if @equipments.empty? %>
+  <p class="lab-panel lab-empty">表示する備品はありません。</p>
+<% else %>
+  <div class="lab-catalog">
+    <% @equipments.each do |equipment| %>
+      <article class="lab-panel">
+        <h2><%= equipment.name %></h2>
+        <p class="lab-price"><strong><%= yen(equipment.unit_price) %></strong> <small>／個（参考）</small></p>
+        <%= link_to "この備品を申請", new_purchase_request_path(equipment_id: equipment.id),
+                    class: "lab-button lab-button--secondary lab-button--small",
+                    aria: { label: "#{equipment.name}を申請" } %>
       </article>
     <% end %>
   </div>
-<% else %>
-  <p class="empty">申請可能な備品はまだ登録されていません。</p>
+  <p class="lab-hint">参考単価は税込・送料別です。</p>
 <% end %>
+
+<%= paginate @equipments %>

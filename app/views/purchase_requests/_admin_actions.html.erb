@@ -1,10 +1,134 @@
-<% if purchase_request.submitted? || purchase_request.approved? %>
-  <section class="panel">
-    <h2>管理者操作</h2>
-    <% if purchase_request.submitted? %>
-      <%= render "approval_form", purchase_request: purchase_request %>
-    <% elsif purchase_request.approved? %>
-      <%= render "purchase_form", purchase_request: purchase_request %>
-    <% end %>
+<% if purchase_request.submitted? %>
+  <% approval_input =
+       if @approval_amount_input.nil?
+         purchase_request.reference_amount
+       else
+         @approval_amount_input
+       end %>
+
+  <section class="lab-panel lab-request-actions"
+    data-controller="<%= 'request-preview' if budget.present? %>"
+    data-request-preview-mode-value="approval"
+    data-request-preview-base-value="<%= budget&.remaining_amount %>"
+  >
+    <h2>承認・却下</h2>
+    <div class="lab-request-action-row">
+      <%= form_with url: approve_admin_purchase_request_path(purchase_request), method: :patch do |f| %>
+        <%= render "purchase_requests/return_fields", return_query: return_query %>
+
+        <div class="lab-action-fields lab-action-fields--approval">
+          <div class="lab-field">
+            <%= f.label :approved_amount, "承認額（税込・送料込み）" %>
+            <%= f.text_field :approved_amount,
+                             value: approval_input,
+                             inputmode: "numeric",
+                             class: "lab-number-input",
+                             data: {
+                               request_preview_target: "input",
+                               action: "input->request-preview#update"
+                             } %>
+          </div>
+
+          <% if budget.present? %>
+            <p class="lab-action-forecast">
+              <strong>承認後の予想残額</strong>
+              <span data-request-preview-target="remaining" aria-live="polite">—</span>
+            </p>
+          <% else %>
+            <p class="lab-hint">現在年度の予算を登録すると承認できます。</p>
+          <% end %>
+
+          <%= f.submit "承認", class: "lab-button", disabled: budget.blank? %>
+        </div>
+
+        <% if budget.present? %>
+          <p class="lab-callout lab-callout--warning lab-action-warning" data-request-preview-target="warning" role="status" hidden></p>
+        <% end %>
+      <% end %>
+
+      <div class="lab-secondary-action">
+        <%= form_with url: reject_admin_purchase_request_path(purchase_request), method: :patch do |f| %>
+          <%= render "purchase_requests/return_fields", return_query: return_query %>
+          <%= f.submit "却下", class: "lab-button lab-button--danger" %>
+        <% end %>
+      </div>
+    </div>
   </section>
+
+<% elsif purchase_request.approved? %>
+  <% actual_input =
+       if @actual_amount_input.nil?
+         purchase_request.approved_amount
+       else
+         @actual_amount_input
+       end %>
+
+  <% date_input =
+       if @purchased_on_input.nil?
+         Date.current.iso8601
+       else
+         @purchased_on_input
+       end %>
+
+  <section class="lab-panel lab-request-actions"
+    data-controller="request-preview"
+    data-request-preview-mode-value="purchase"
+    data-request-preview-base-value="<%= budget&.remaining_amount %>"
+    data-request-preview-approved-value="<%= purchase_request.approved_amount %>"
+  >
+    <h2>購入実績を記録</h2>
+    <div class="lab-request-action-row">
+      <%= form_with url: confirm_purchase_admin_purchase_request_path(purchase_request), method: :patch do |f| %>
+        <%= render "purchase_requests/return_fields", return_query: return_query %>
+
+        <div class="lab-action-fields">
+          <div class="lab-field">
+            <%= f.label :purchased_on, "購入日" %>
+            <%= f.date_field :purchased_on,
+                             value: date_input,
+                             class: "lab-number-input",
+                             max: Date.current.iso8601 %>
+          </div>
+
+          <div class="lab-field">
+            <%= f.label :actual_amount, "実購入額（税込・送料込み）" %>
+            <%= f.text_field :actual_amount,
+                             value: actual_input,
+                             inputmode: "numeric",
+                             class: "lab-number-input",
+                             data: {
+                               request_preview_target: "input",
+                               action: "input->request-preview#update"
+                             } %>
+          </div>
+
+          <p class="lab-action-forecast">
+            <strong>購入確定後の予想残額</strong>
+            <span data-request-preview-target="remaining" aria-live="polite">—</span>
+          </p>
+        </div>
+
+        <p class="lab-callout lab-callout--warning lab-action-warning" data-request-preview-target="approvalWarning" role="status" hidden></p>
+        <p class="lab-callout lab-callout--warning lab-action-warning" data-request-preview-target="warning" role="status" hidden></p>
+        <p class="lab-hint">予算を超過する見込みでも、購入実績を記録できます。</p>
+
+        <div class="lab-action-confirm-row">
+          <div class="lab-checkbox lab-confirmation">
+            <%= f.check_box :confirmed, { checked: @confirmation_checked == true }, "1", "0" %>
+            <%= f.label :confirmed, "購入の事実・備品・数量・購入日・実購入額を確認しました" %>
+          </div>
+          <%= f.submit "購入確定", class: "lab-button" %>
+        </div>
+      <% end %>
+
+      <div class="lab-secondary-action">
+        <%= form_with url: cancel_admin_purchase_request_path(purchase_request), method: :patch do |f| %>
+          <%= render "purchase_requests/return_fields", return_query: return_query %>
+          <%= f.submit "購入中止", class: "lab-button lab-button--danger" %>
+        <% end %>
+      </div>
+    </div>
+  </section>
+<% elsif purchase_request.canceled? %>
+  <p class="lab-callout lab-request-terminal-message">この申請は購入中止されています。</p>
 <% end %>

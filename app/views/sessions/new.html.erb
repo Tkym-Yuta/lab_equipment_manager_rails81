@@ -1,9 +1,17 @@
-<section class="auth-card">
+<% provide(:title, "ログイン") %>
+
+<section class="lab-panel lab-login">
   <h1>ログイン</h1>
-  <p class="muted">管理者から案内されたメールアドレスとパスワードを入力してください。</p>
-  <%= form_with url: session_path, method: :post, local: true do |f| %>
-    <div class="field"><%= f.label :email, "メールアドレス" %><%= f.email_field :email, required: true, autocomplete: "username", value: params[:email] %></div>
-    <div class="field"><%= f.label :password, "パスワード" %><%= f.password_field :password, required: true, autocomplete: "current-password" %></div>
-    <%= f.submit "ログイン", class: "button primary wide" %>
+  <p class="lab-lead">研究室のアカウントでログインしてください。</p>
+  <%= form_with url: login_path, scope: :session do |f| %>
+    <div class="lab-field">
+      <%= f.label :email, "メールアドレス" %>
+      <%= f.email_field :email, autocomplete: "username" %>
+    </div>
+    <div class="lab-field">
+      <%= f.label :password, "パスワード" %>
+      <%= f.password_field :password, autocomplete: "current-password" %>
+    </div>
+    <%= f.submit "ログイン", class: "lab-button" %>
   <% end %>
 </section>

@@ -1,11 +1,30 @@
-<div class="page-head"><h1>ユーザー登録</h1><%= link_to "一覧へ戻る", admin_users_path %></div>
-<%= render "shared/errors", record: @user %>
-<section class="panel narrow">
+<% provide(:title, "ユーザー登録") %>
+
+<%= link_to "← ユーザー一覧へ戻る", admin_users_path, class: "lab-back" %>
+<header class="lab-page-heading"><h1>ユーザー登録</h1></header>
+
+<%= render "shared/errors", object: @user %>
+<section class="lab-panel lab-narrow">
   <%= form_with model: @user, url: admin_users_path, local: true do |f| %>
-    <div class="field"><%= f.label :name, "氏名" %><%= f.text_field :name, required: true %></div>
-    <div class="field"><%= f.label :email, "メールアドレス" %><%= f.email_field :email, required: true %></div>
-    <div class="field"><%= f.label :admin, "権限" %><%= f.select :admin, [["メンバー", false], ["管理者", true]] %></div>
-    <p class="muted">初期パスワードは自動生成し、登録完了画面で一度だけ表示します。</p>
-    <%= f.submit "登録する", class: "button primary" %>
+    <div class="lab-field">
+      <%= f.label :name, "氏名" %>
+      <%= f.text_field :name, required: true %>
+    </div>
+
+    <div class="lab-field">
+      <%= f.label :email, "メールアドレス" %>
+      <%= f.email_field :email, required: true %>
+    </div>
+
+    <div class="lab-field">
+      <%= f.label :admin, "権限" %>
+      <%= f.select :admin, [["メンバー", false], ["管理者", true]], {}, aria: { describedby: "user-role-hint" } %>
+      <p id="user-role-hint" class="lab-hint">管理者は、全申請の承認や年度予算の管理もできます。</p>
+    </div>
+
+    <p class="lab-callout">
+      初期パスワードは自動生成され、登録完了画面で確認できます。
+    </p>
+    <%= f.submit "登録する", class: "lab-button" %>
   <% end %>
 </section>

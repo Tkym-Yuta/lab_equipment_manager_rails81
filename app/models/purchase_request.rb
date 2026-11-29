@@ -21,7 +21,6 @@ class PurchaseRequest < ApplicationRecord
     equipment.unit_price * quantity
   end
 
-  # 予算を扱う操作では、予算 → 申請の順にロックする。
   def approve(amount:)
     raw_amount = amount.to_s
     # 「1.5」や「1e3」を to_i で切り詰めた値で承認しない。
@@ -34,15 +33,18 @@ class PurchaseRequest < ApplicationRecord
     target_budget = Budget.find_by(fiscal_year: year)
     return fail_with("#{year}年度の予算が未登録です") unless target_budget
 
+    # 予算を扱う操作では、予算 → 申請の順にロックする。
     target_budget.with_lock do
       with_lock do
         return fail_with("申請済みの申請のみ承認できます") unless submitted?
 
+        # 年度が変わった場合に再送信
         now = Time.current
         if Budget.fiscal_year_for(now.to_date) != target_budget.fiscal_year
           return fail_with("年度が切り替わりました。再度承認してください")
         end
 
+        # 予算が足りない場合、承認不可
         remaining = target_budget.remaining_amount
         if amount > remaining
           return fail_with("予算不足です（残額 #{remaining}円、不足 #{amount - remaining}円）")
@@ -76,17 +78,14 @@ class PurchaseRequest < ApplicationRecord
       # build はレコードを作るだけ。update で申請と購入記録を一緒に保存する。
       purchase = build_purchased_equipment(actual_amount: actual_amount, purchased_on: purchased_on)
       unless update(status: :purchased)
-        reload
-        return fail_with(purchase.errors.full_messages.join("、")) if purchase.errors.any?
-
         errors.add(:base, "購入を確定できませんでした") if errors.empty?
         return false
       end
 
       remaining = target_budget.remaining_amount
       { fiscal_year: target_budget.fiscal_year, remaining_amount: remaining,
-        overrun_amount: [0, -remaining].max,
-        approval_overrun_amount: [0, purchase.actual_amount - approved_amount].max }
+        overrun_amount: [ 0, -remaining ].max,
+        approval_overrun_amount: [ 0, purchase.actual_amount - approved_amount ].max }
     end
   end
 
@@ -112,7 +111,7 @@ class PurchaseRequest < ApplicationRecord
   end
 
   def approval_fields_match_status
-    values = [budget_id, approved_amount, unit_price_at_approval, approved_at]
+    values = [ budget_id, approved_amount, unit_price_at_approval, approved_at ]
     if submitted? || rejected?
       consistent = values.all?(&:nil?)
     else
