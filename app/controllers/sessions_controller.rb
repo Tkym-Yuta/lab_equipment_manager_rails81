@@ -15,7 +15,7 @@ class SessionsController < ApplicationController
       end
 
     else
-      flash.now[:danger] = "Invalid email/password combination"
+      flash.now[:danger] = "メールアドレスまたはパスワードが正しくありません。"
       render "new", status: :unprocessable_entity
     end
   end

@@ -1,0 +1,48 @@
+ja:
+  activerecord:
+    attributes:
+      user:
+        name: "氏名"
+        email: "メールアドレス"
+        password: "パスワード"
+      equipment:
+        name: "備品名"
+        unit_price: "参考単価"
+      budget:
+        fiscal_year: "年度"
+        amount: "年間予算額"
+      purchase_request:
+        user: "申請者"
+        equipment: "備品"
+        quantity: "数量"
+        approved_amount: "承認額"
+        unit_price_at_approval: "承認時の参考単価"
+      purchased_equipment:
+        purchase_request: "購入申請"
+        actual_amount: "実購入額"
+        purchased_on: "購入日"
+
+  errors:
+    format: "%{attribute}%{message}"
+    messages:
+      blank: "を入力してください"
+      taken: "はすでに使われています"
+      invalid: "の形式が正しくありません"
+      required: "を指定してください"
+      too_short: "は%{count}文字以上で入力してください"
+      too_long: "は%{count}文字以内で入力してください"
+      password_too_long: "が長すぎます"
+      not_a_number: "は数値を入力してください"
+      not_an_integer: "は整数を入力してください"
+      greater_than_or_equal_to: "は%{count}以上で入力してください"
+      less_than_or_equal_to: "は%{count}以下で入力してください"
+      less_than: "は%{count}未満で入力してください"
+      record_invalid: "入力内容を確認してください（%{errors}）"
+
+  views:
+    pagination:
+      first: "最初"
+      previous: "前へ"
+      next: "次へ"
+      last: "最後"
+      truncate: "…"
