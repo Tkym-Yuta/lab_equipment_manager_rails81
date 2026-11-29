@@ -3,7 +3,7 @@ require "test_helper"
 class AdminEquipmentTest < ActionDispatch::IntegrationTest
   def setup
     @admin = users(:michael)
-    @member = users(:inactive)
+    @member = users(:member)
 
     @active_equipment = Equipment.create!(
       name: "統合テスト用モニター",

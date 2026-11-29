@@ -6,9 +6,12 @@ module SessionsHelper
 
   # 現在ログインしているユーザーを返す（いる場合）
   def current_user
-    if (user_id = session[:user_id])
-      @current_user ||= User.find_by(id: user_id)
-    end
+    user_id = session[:user_id]
+    return unless user_id
+
+    @current_user ||= User.find_by(id: user_id, active: true)
+    session.delete(:user_id) unless @current_user
+    @current_user
   end
 
   # 渡されたユーザがカレントユーザであれば、trueを返す

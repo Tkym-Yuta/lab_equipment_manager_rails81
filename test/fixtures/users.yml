@@ -5,9 +5,9 @@ michael:
   admin: true,
 
 
-inactive:
-  name: Inactive User
-  email: inactive@example.com
+member:
+  name: Member User
+  email: member@example.com
   password_digest: <%= User.digest('password') %>
   admin: false
 

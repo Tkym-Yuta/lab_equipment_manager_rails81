@@ -25,6 +25,27 @@ class Admin::UsersController < Admin::BaseController
     end
   end
 
+  def update_status
+    value = params[:active]
+
+    unless %w[true false].include?(value)
+      return redirect_to admin_users_path,
+                         alert: "状態の指定が正しくありません。",
+                         status: :see_other
+    end
+
+    user = User.find_by!(id: params[:id], admin: false)
+
+    if user.update(active: value == "true")
+      message = user.active? ? "ユーザーを有効にしました。" : "ユーザーを無効にしました。"
+      redirect_to admin_users_path, notice: message, status: :see_other
+    else
+      redirect_to admin_users_path,
+                  alert: user.errors.full_messages.join("、"),
+                  status: :see_other
+    end
+  end
+
   private
 
   def user_params

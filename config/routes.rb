@@ -11,7 +11,9 @@ Rails.application.routes.draw do
   resources :purchased_equipments, only: [ :index ]
   # 管理者専用
   namespace :admin do
-    resources :users, only: [ :index, :new, :create ]
+    resources :users, only: [ :index, :new, :create ] do
+      patch :update_status, on: :member
+    end
     resources :equipment, only: [ :index, :new, :create, :edit, :update ]
     resources :budgets, only: [ :index, :new, :create, :edit, :update ]
 

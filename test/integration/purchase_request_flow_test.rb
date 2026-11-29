@@ -5,7 +5,7 @@ class PurchaseRequestFlowTest < ActionDispatch::IntegrationTest
     travel_to Time.zone.local(2031, 6, 1, 12)
 
     @admin = users(:michael)
-    @member = users(:inactive)
+    @member = users(:member)
 
     @equipment = Equipment.create!(
       name: "統合テスト備品#{SecureRandom.hex(4)}",

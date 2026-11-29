@@ -4,7 +4,7 @@ class SessionsController < ApplicationController
   end
 
   def create
-    @user = User.find_by(email: params[:session][:email].downcase)
+    @user = User.find_by(email: params[:session][:email].downcase, active: true)
     if @user&.authenticate(params[:session][:password])
       reset_session
       log_in @user

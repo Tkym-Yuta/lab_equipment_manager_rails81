@@ -3,7 +3,7 @@ require "test_helper"
 class UsersCreateTest < ActionDispatch::IntegrationTest
   def setup
     @admin = users(:michael)
-    @member = users(:inactive)
+    @member = users(:member)
 
     log_in_as(@admin)
     assert is_logged_in?
@@ -13,18 +13,21 @@ class UsersCreateTest < ActionDispatch::IntegrationTest
     get admin_users_path
     assert_response :success
 
-    # 各ユーザーの氏名・メールアドレス・権限が同じ行に表示される
+    # 各ユーザーの氏名・メールアドレス・権限・状態が同じ行に表示される
     [
       [ @admin, "管理者" ],
       [ @member, "メンバー" ]
     ].each do |user, role|
       row = css_select("tbody tr").find do |tr|
-        tr.css("td").map { |td| td.text.strip } ==
-          [ user.name, user.email, role ]
+        tr.css("td").first(4).map { |td| td.text.strip } ==
+          [ user.name, user.email, role, "有効" ]
       end
 
       assert_not_nil row, "#{user.name} の情報が一覧に表示されていません"
     end
+
+    assert_select "form[action=?] button", update_status_admin_user_path(@member), text: "無効にする"
+    assert_select "form[action=?]", update_status_admin_user_path(@admin), count: 0
 
     # 登録リンクの表示とリンク先を確認
     assert_select "a[href=?]", new_admin_user_path, text: "新規ユーザー登録"
