@@ -18,22 +18,24 @@
 <% end %>
 
 <div class="lab-request-layout <%= show_budget ? 'lab-request-layout--split' : 'lab-narrow' %>">
-  <section class="lab-panel">
+  <section class="lab-panel lab-request-info">
     <%= render "purchase_requests/request_information", purchase_request: @purchase_request %>
   </section>
 
   <% if show_budget %>
     <section class="lab-panel lab-budget-detail">
-      <h2>予算状況</h2>
       <% if @budget.present? %>
-        <%= render "purchase_requests/budget_information", budget: @budget, reference: true %>
-      <% elsif @purchase_request.submitted? %>
-        <div class="lab-callout lab-callout--warning">
-          <p>現在年度の予算は登録されていません。</p>
-          <%= link_to "年度予算を登録する", new_admin_budget_path %>
-        </div>
+        <%= render "purchase_requests/budget_information", budget: @budget, reference: true, heading: "予算状況" %>
       <% else %>
-        <p class="lab-callout lab-callout--warning">対象の予算情報を取得できませんでした。</p>
+        <h2>予算状況</h2>
+        <% if @purchase_request.submitted? %>
+          <div class="lab-callout lab-callout--warning">
+            <p>現在年度の予算は登録されていません。</p>
+            <%= link_to "年度予算を登録する", new_admin_budget_path %>
+          </div>
+        <% else %>
+          <p class="lab-callout lab-callout--warning">対象の予算情報を取得できませんでした。</p>
+        <% end %>
       <% end %>
     </section>
 

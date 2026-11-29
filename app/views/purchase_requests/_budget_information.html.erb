@@ -1,14 +1,18 @@
 <% reserved_amount = budget.reserved_amount %>
 <% spent_amount = budget.spent_amount %>
-<% remaining_amount = budget.amount - reserved_amount - spent_amount %>
+<% committed_amount = reserved_amount + spent_amount %>
+<% remaining_amount = budget.amount - committed_amount %>
 <% overrun_amount = [0, -remaining_amount].max %>
 
-<p class="lab-period">
-  <strong><%= budget.fiscal_year %>年度</strong>
-  <% if local_assigns[:reference] %><small>参考</small><% end %>
-</p>
+<header class="lab-budget-heading">
+  <% if local_assigns[:heading] %><h2><%= heading %></h2><% end %>
+  <p class="lab-period">
+    <strong><%= budget.fiscal_year %>年度</strong>
+    <% if local_assigns[:reference] %><small>参考</small><% end %>
+  </p>
+</header>
 
-<dl class="lab-metrics">
+<dl class="lab-budget-amounts">
   <div class="lab-budget-remaining">
     <dt>予算残額</dt>
     <dd class="<%= 'lab-negative' if remaining_amount.negative? %>"><%= yen(remaining_amount) %></dd>
@@ -17,8 +21,14 @@
     <% end %>
   </div>
   <div><dt>年間予算額</dt><dd><%= yen(budget.amount) %></dd></div>
-  <div><dt>未購入分の承認額</dt><dd><%= yen(reserved_amount) %></dd></div>
-  <div><dt>購入済み金額</dt><dd><%= yen(spent_amount) %></dd></div>
+  <div class="lab-budget-usage">
+    <dt>使用・確保済み額</dt>
+    <dd><%= yen(committed_amount) %></dd>
+    <dd class="lab-budget-breakdown-wrap">
+      <dl class="lab-budget-breakdown" aria-label="使用・確保済み額の内訳">
+        <div><dt>未購入分の承認額</dt><dd><%= yen(reserved_amount) %></dd></div>
+        <div><dt>購入済み金額</dt><dd><%= yen(spent_amount) %></dd></div>
+      </dl>
+    </dd>
+  </div>
 </dl>
-
-<p class="lab-budget-formula">予算残額 ＝ 年間予算額 −（未購入分の承認額 ＋ 購入済み金額）</p>
