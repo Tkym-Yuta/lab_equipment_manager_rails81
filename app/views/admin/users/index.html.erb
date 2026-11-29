@@ -30,7 +30,7 @@
               <%= button_to (user.active? ? "無効にする" : "有効にする"),
                             update_status_admin_user_path(user), method: :patch,
                             params: { active: !user.active? },
-                            class: "lab-button lab-button--secondary lab-button--small" %>
+                            class: (user.active? ? "lab-button lab-button--danger lab-button--small" : "lab-button lab-button--small") %>
             <% end %>
           </td>
         </tr>
